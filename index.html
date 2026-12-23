@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Portfolio 3D</title>
+<title>ABC Studio | Portfolio</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="claude:search" content="A bilingual Vietnamese and English 3D portfolio for a UI/UX and 3D environment designer who also works on Roblox. Scrolling moves a camera through a bright studio scene, projects open into detail views, and models can be viewed in colour, clay or wireframe. Content is sample placeholder.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap" rel="stylesheet">
@@ -11,12 +12,26 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
+<div id="boot" role="status">
+  <p data-t="booting"></p>
+  <progress id="bootBar" max="1" value="0" aria-label="Loading"></progress>
+  <button type="button" class="btn" id="skip" data-t="skip" hidden></button>
+</div>
+
 <canvas id="stage" aria-hidden="true"></canvas>
 
+<aside class="promo" id="promo">
+  <div class="ticker" aria-hidden="true"><p data-t="promoLine"></p><p data-t="promoLine"></p></div>
+  <p class="sr" data-t="promoLine"></p>
+  <a href="#contact" data-t="promoCta"></a>
+  <button type="button" id="promoClose">×</button>
+</aside>
+
 <header class="bar">
-  <a class="brand" href="#top" id="brand"></a>
+  <a class="brand" href="#top"><img src="favicon.svg" alt="" width="28" height="28"><span id="brand"></span></a>
   <nav id="nav"></nav>
   <button class="lang" id="lang" type="button"></button>
+  <button class="lang" id="menu" type="button" aria-controls="nav" aria-expanded="false" data-t="menu"></button>
 </header>
 
 <main id="top">
@@ -40,6 +55,14 @@
     </div>
   </section>
 
+  <section id="services" class="plain">
+    <div class="wrap">
+      <h2 data-t="servicesTitle"></h2>
+      <p data-t="servicesText"></p>
+      <ul id="serviceList"></ul>
+    </div>
+  </section>
+
   <section id="work" class="scene">
     <div class="copy">
       <h2 data-t="workTitle"></h2>
@@ -55,12 +78,48 @@
     </div>
   </section>
 
-  <section id="contact" class="scene">
+  <section id="team" class="scene">
+    <div class="copy">
+      <h2 data-t="teamTitle"></h2>
+      <p data-t="teamText"></p>
+      <ul id="members"></ul>
+      <a class="btn solid r-link" href="#roblox" data-t="rOpen"></a>
+    </div>
+  </section>
+
+  <section id="reviews" class="plain">
+    <div class="wrap">
+      <h2 data-t="reviewsTitle"></h2>
+      <p data-t="reviewsText"></p>
+      <p class="slot-note" id="slotNote" data-t="slotNote"></p>
+      <ul id="clientList"></ul>
+      <h3 data-t="proofTitle" id="proofHead"></h3>
+      <div id="proofList"></div>
+      <h3 data-t="quotesTitle" id="quoteHead"></h3>
+      <ul id="reviewList"></ul>
+    </div>
+  </section>
+
+  <section id="faq" class="plain">
+    <div class="wrap narrow">
+      <h2 data-t="faqTitle"></h2>
+      <p data-t="faqSample"></p>
+      <div id="faqList"></div>
+    </div>
+  </section>
+
+  <section id="contact" class="scene right">
     <div class="copy">
       <h2 data-t="contactTitle"></h2>
       <p data-t="contactText"></p>
-      <p class="mail" id="mail"></p>
-      <button class="btn solid" id="copyMail" type="button" data-t="copy"></button>
+      <form id="form">
+        <label><span data-t="fName"></span><input id="fName" name="name" required autocomplete="name"></label>
+        <label><span data-t="fEmail"></span><input id="fEmail" name="email" type="email" required autocomplete="email"></label>
+        <label><span data-t="fService"></span><select id="fService" name="service"></select></label>
+        <label><span data-t="fMessage"></span><textarea id="fMessage" name="message" rows="3" required></textarea></label>
+        <button class="btn solid" id="send" type="submit" data-t="send"></button>
+        <p id="status" role="status"></p>
+      </form>
       <ul class="socials" id="socials"></ul>
     </div>
   </section>
@@ -72,8 +131,21 @@
   <button type="button" data-mode="wire" data-t="modeWire" aria-pressed="false"></button>
 </div>
 
+<div class="roblox" id="roblox" hidden>
+  <canvas id="rStage" aria-hidden="true"></canvas>
+  <header>
+    <a class="btn" id="rBack" href="#team" data-t="rBack"></a>
+    <button class="lang" id="rLang" type="button"></button>
+  </header>
+  <div class="r-body">
+    <section class="r-intro"><div><h1 data-t="rTitle"></h1><p class="lead" data-t="rLead"></p><p class="sample" data-t="rSample"></p></div></section>
+    <div id="rMilestones" class="r-list"></div>
+    <section class="r-end"><div><h2 data-t="rGamesTitle"></h2><ul id="rGames"></ul><a class="btn solid" href="#contact" data-t="hire"></a></div></section>
+  </div>
+</div>
+
 <div class="detail" id="detail" hidden role="dialog" aria-modal="true" aria-labelledby="dTitle">
-  <div class="viewer"><canvas id="viewer"></canvas><p data-t="drag"></p></div>
+  <div class="viewer"><canvas id="viewer"></canvas><p data-t="drag"></p><p class="load" id="load" role="status"></p></div>
   <article>
     <button class="btn" id="close" type="button" data-t="back"></button>
     <h2 id="dTitle"></h2>
@@ -84,6 +156,8 @@
     <button class="btn solid" id="next" type="button"></button>
   </article>
 </div>
+
+<dialog id="zoom"><button type="button" class="btn" id="zoomClose"></button><img id="zoomImg" alt=""></dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>

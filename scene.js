@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { clone as cloneModel } from 'three/addons/utils/SkeletonUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const C = { blue: 0x2b47f5, ink: 0x22263a, white: 0xf7f8fb, coral: 0xff7a59, yellow: 0xffc53d, green: 0x3fbf8f, skin: 0xf2c6a0, stone: 0xaeb4c4 };
@@ -19,13 +21,13 @@ const box = (w, h, d, c, x, y, z, p, r = 0.06) =>
   mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), c, x, y, z, p);
 
 // ---------- khối tạm ----------
-function avatar() {
+function avatar(shirt = C.blue) {
   const g = new THREE.Group();
   for (const s of [-1, 1]) {
     box(0.34, 0.85, 0.38, C.ink, s * 0.2, 0.43, 0, g);
     box(0.38, 0.16, 0.5, C.white, s * 0.2, 0.08, 0.05, g);
   }
-  box(0.9, 0.92, 0.48, C.blue, 0, 1.33, 0, g, 0.1);
+  box(0.9, 0.92, 0.48, shirt, 0, 1.33, 0, g, 0.1);
   const head = new THREE.Group();
   head.position.y = 2.2;
   g.add(head);
@@ -36,7 +38,7 @@ function avatar() {
   const arms = [-1, 1].map((s) => {
     const a = new THREE.Group();
     a.position.set(s * 0.62, 1.68, 0);
-    box(0.28, 0.62, 0.34, C.blue, 0, -0.24, 0, a);
+    box(0.28, 0.62, 0.34, shirt, 0, -0.24, 0, a);
     box(0.27, 0.24, 0.32, C.skin, 0, -0.65, 0, a);
     g.add(a);
     return a;
@@ -114,24 +116,50 @@ export const placeholders = { avatar, app: phones, island, obby };
 // ---------- tải model thật ----------
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
+const fbx = new FBXLoader();
+// .fbx và .glb/.gltf đều trả về cùng một dạng { scene, animations }
+const load = (url, done, fail) => /\.fbx$/i.test(url)
+  ? fbx.load(url, (o) => done({ scene: o, animations: o.animations }), undefined, fail)
+  : loader.load(url, done, undefined, fail);
+
+// mỗi file chỉ tải và xử lý một lần, những lần sau dùng bản sao
+const cache = new Map();
+export function fetchModel(url) {
+  if (!cache.has(url)) cache.set(url, new Promise((done, fail) => load(url, (gltf) => {
+    // giữ animation đi/chạy tại chỗ: khoá chuyển động ngang của xương hông, rồi lấy tư thế đầu để căn khung
+    for (const clip of gltf.animations) for (const tr of clip.tracks) {
+      if (!/hips\.position$/i.test(tr.name)) continue;
+      for (let i = 3; i < tr.values.length; i += 3) { tr.values[i] = tr.values[0]; tr.values[i + 2] = tr.values[2]; }
+    }
+    done(gltf);
+  }, fail)).catch((e) => { cache.delete(url); throw e; }));
+  return cache.get(url);
+}
+
 /** Trả về group chứa khối tạm; nếu có file thì thay bằng model, co về chiều cao `height`. */
-export function makeModel(url, fallback, height, onLoad) {
+export function makeModel(url, fallback, height, onLoad, onError) {
   const holder = new THREE.Group();
   const temp = fallback?.();
   if (temp) { holder.add(temp); holder.userData = temp.userData; }
-  if (url) loader.load(url, (gltf) => {
-    const m = gltf.scene;
-    const bb = new THREE.Box3().setFromObject(m), size = bb.getSize(new THREE.Vector3()), mid = bb.getCenter(new THREE.Vector3());
+  if (url) fetchModel(url).then((gltf) => {
+    const m = cloneModel(gltf.scene);
+    if (gltf.animations.length) { const mx = new THREE.AnimationMixer(m); mx.clipAction(gltf.animations[0]).play(); mx.update(0); }
+    m.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(m, true), size = bb.getSize(new THREE.Vector3()), mid = bb.getCenter(new THREE.Vector3());
     const s = height / Math.max(size.x, size.y, size.z);
     m.scale.multiplyScalar(s);
     m.position.sub(mid.multiplyScalar(s));
     m.position.y += (size.y * s) / 2;
-    m.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    m.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = o.receiveShadow = true;
+      if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); // tránh model bị đen
+    });
     holder.clear();
     holder.add(m);
-    holder.userData = { clips: gltf.animations, root: m };
+    holder.userData = { id: holder.userData.id, clips: gltf.animations, root: m };
     onLoad?.(holder);
-  }, undefined, (e) => console.warn('Không tải được model', url, e));
+  }).catch((e) => { console.warn('Không tải được model', url, e); onError?.(); });
   return holder;
 }
 
