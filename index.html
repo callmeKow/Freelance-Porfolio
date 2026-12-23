@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio 3D</title>
+<meta name="claude:search" content="A bilingual Vietnamese and English 3D portfolio for a UI/UX and 3D environment designer who also works on Roblox. Scrolling moves a camera through a bright studio scene, projects open into detail views, and models can be viewed in colour, clay or wireframe. Content is sample placeholder.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<header class="bar">
+  <a class="brand" href="#top" id="brand"></a>
+  <nav id="nav"></nav>
+  <button class="lang" id="lang" type="button"></button>
+</header>
+
+<main id="top">
+  <section id="home" class="scene">
+    <div class="copy">
+      <h1 data-t="heroTitle"></h1>
+      <p class="lead" data-t="heroLead"></p>
+      <div class="actions">
+        <a class="btn solid" href="#work" data-t="seeWork"></a>
+        <a class="btn" href="#contact" data-t="hire"></a>
+      </div>
+      <p class="sample" data-t="sample"></p>
+    </div>
+  </section>
+
+  <section id="about" class="scene right">
+    <div class="copy">
+      <h2 data-t="aboutTitle"></h2>
+      <p data-t="aboutText"></p>
+      <dl id="skills"></dl>
+    </div>
+  </section>
+
+  <section id="work" class="scene">
+    <div class="copy">
+      <h2 data-t="workTitle"></h2>
+      <p data-t="workText"></p>
+      <ul id="projects"></ul>
+    </div>
+  </section>
+
+  <section id="journey" class="scene right">
+    <div class="copy">
+      <h2 data-t="journeyTitle"></h2>
+      <ol id="timeline"></ol>
+    </div>
+  </section>
+
+  <section id="contact" class="scene">
+    <div class="copy">
+      <h2 data-t="contactTitle"></h2>
+      <p data-t="contactText"></p>
+      <p class="mail" id="mail"></p>
+      <button class="btn solid" id="copyMail" type="button" data-t="copy"></button>
+      <ul class="socials" id="socials"></ul>
+    </div>
+  </section>
+</main>
+
+<div class="modes" role="group" id="modes">
+  <button type="button" data-mode="color" data-t="modeColor" aria-pressed="true"></button>
+  <button type="button" data-mode="clay" data-t="modeClay" aria-pressed="false"></button>
+  <button type="button" data-mode="wire" data-t="modeWire" aria-pressed="false"></button>
+</div>
+
+<div class="detail" id="detail" hidden role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="viewer"><canvas id="viewer"></canvas><p data-t="drag"></p></div>
+  <article>
+    <button class="btn" id="close" type="button" data-t="back"></button>
+    <h2 id="dTitle"></h2>
+    <p class="lead" id="dSummary"></p>
+    <dl id="dMeta"></dl>
+    <div id="dBody"></div>
+    <div id="dShots" class="shots"></div>
+    <button class="btn solid" id="next" type="button"></button>
+  </article>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
