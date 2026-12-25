@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 700" width="600" height="700" preserveAspectRatio="xMidYMax meet"><rect x="-900" y="-900" width="2400" height="2500" fill="#fbe9e3"/><ellipse cx="300" cy="640" rx="230" ry="26" fill="#20232b" opacity=".08"/><path d="M150 640v-110q0-124 150-124t150 124v110z" fill="#d9552f"/>
+<rect x="272" y="350" width="56" height="70" rx="26" fill="#e9b48f"/>
+<circle cx="300" cy="270" r="103" fill="#f6c9a4"/><path d="M204 262q-8-118 96-122t98 112q-34-8-52-46q-48 50-142 56z" fill="#4a2f27"/>
+<circle cx="265" cy="282" r="10" fill="#20232b"/><circle cx="335" cy="282" r="10" fill="#20232b"/>
+<path d="M268 322q32 28 64 0" fill="none" stroke="#20232b" stroke-width="9" stroke-linecap="round"/><g transform="translate(410 500)"><path d="M-80 0h160l-44 70h-62z" fill="#8a5a3c"/><ellipse rx="84" ry="24" fill="#6fbf73"/>
+<rect x="-40" y="-52" width="12" height="44" fill="#8a5a3c"/><path d="M-34-112l36 70h-72z" fill="#2f8f5b"/>
+<path d="M8-8v-40h44v40z" fill="#fff"/><path d="M2-46l28-26 28 26z" fill="#20232b"/></g></svg>

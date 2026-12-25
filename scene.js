@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { clone as cloneModel } from 'three/addons/utils/SkeletonUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { modelTextures } from './content.js';
 
 const C = { blue: 0x2b47f5, ink: 0x22263a, white: 0xf7f8fb, coral: 0xff7a59, yellow: 0xffc53d, green: 0x3fbf8f, skin: 0xf2c6a0, stone: 0xaeb4c4 };
 const mat = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0.02 });
@@ -111,7 +112,16 @@ function trinkets() {
   ];
 }
 
-export const placeholders = { avatar, app: phones, island, obby };
+function item() {
+  const g = new THREE.Group();
+  box(1.4, 0.75, 0.9, 0x8a6248, 0, 0.45, 0, g);
+  box(1.46, 0.3, 0.96, 0xa87654, 0, 0.98, 0, g, 0.14);
+  for (const x of [-0.45, 0.45]) box(0.14, 1.07, 1, C.yellow, x, 0.59, 0, g, 0.03);
+  box(0.24, 0.3, 0.1, C.yellow, 0, 0.78, 0.48, g, 0.03);
+  return g;
+}
+
+export const placeholders = { avatar, app: phones, island, obby, item };
 
 // ---------- tải model thật ----------
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -122,6 +132,39 @@ const load = (url, done, fail) => /\.fbx$/i.test(url)
   ? fbx.load(url, (o) => done({ scene: o, animations: o.animations }), undefined, fail)
   : loader.load(url, done, undefined, fail);
 
+// gắn texture rời vào model theo tên vật liệu; lỗi tải ảnh thì giữ vật liệu gốc
+const textures = new THREE.TextureLoader();
+async function applyTextures(root, set) {
+  if (!set) return;
+  if (set.plain) {
+    const grey = new THREE.MeshStandardMaterial({ color: 0xb9b9b9, roughness: 0.9 });
+    root.traverse((o) => { if (o.isMesh) o.material = grey; });
+    return;
+  }
+  const made = new Map();
+  await Promise.all(set.materials.map(async (name) => {
+    try {
+      if (set.orm) {
+        const [map, normalMap, orm] = await Promise.all(['Base_color', 'Normal', 'ORM'].map((k) => textures.loadAsync(`${set.dir}${name}_${k}.webp`)));
+        map.colorSpace = THREE.SRGBColorSpace;
+        for (const t of [map, normalMap, orm]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
+        const metal = set.metal.includes(name);
+        // normal map xuất theo kiểu DirectX (Unreal) nên đảo trục Y
+        made.set(name, new THREE.MeshStandardMaterial({ name, map, normalMap, normalScale: new THREE.Vector2(1, -1), roughnessMap: orm, roughness: 1, metalnessMap: metal ? orm : null, metalness: metal ? 1 : 0 }));
+        return;
+      }
+      const [map, roughnessMap] = await Promise.all(['Base_color', 'Specular_roughness'].map((k) => textures.loadAsync(`${set.dir}${name}_${k}.png`)));
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 8;
+      made.set(name, new THREE.MeshStandardMaterial({ name, map, roughnessMap, roughness: 1, metalness: 0 }));
+    } catch (e) { console.warn('Không tải được texture', name, e); }
+  }));
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = Array.isArray(o.material) ? o.material.map((m) => made.get(m.name) ?? m) : made.get(o.material.name) ?? o.material;
+  });
+}
+
 // mỗi file chỉ tải và xử lý một lần, những lần sau dùng bản sao
 const cache = new Map();
 export function fetchModel(url) {
@@ -131,7 +174,7 @@ export function fetchModel(url) {
       if (!/hips\.position$/i.test(tr.name)) continue;
       for (let i = 3; i < tr.values.length; i += 3) { tr.values[i] = tr.values[0]; tr.values[i + 2] = tr.values[2]; }
     }
-    done(gltf);
+    applyTextures(gltf.scene, modelTextures[url]).then(() => done(gltf), fail);
   }, fail)).catch((e) => { cache.delete(url); throw e; }));
   return cache.get(url);
 }
@@ -171,17 +214,30 @@ export function setMode(root, mode) {
   });
 }
 
+// setSize cấp phát lại bộ đệm, gọi mỗi khung hình sẽ làm khựng trên điện thoại
+const sizes = new WeakMap();
+export function fit(renderer, w, h) {
+  const key = `${w}x${h}`;
+  if (sizes.get(renderer) === key) return;
+  sizes.set(renderer, key);
+  renderer.setSize(w, h, false);
+}
+
 export function studio(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 860 ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 860 ? 1.25 : 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  return { renderer, ...stage() };
+}
+
+export function stage() {
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa3bd, 1.9));
   const sun = new THREE.DirectionalLight(0xffffff, 1.7);
   sun.position.set(4, 8, 5);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.setScalar(innerWidth < 860 ? 512 : 1024);
   Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 });
   sun.shadow.radius = 5;
   scene.add(sun);
@@ -190,6 +246,6 @@ export function studio(canvas) {
   floor.receiveShadow = true;
   floor.userData.keep = true;
   scene.add(floor);
-  return { renderer, scene, camera: new THREE.PerspectiveCamera(36, 1, 0.1, 100) };
+  return { scene, camera: new THREE.PerspectiveCamera(36, 1, 0.1, 100) };
 }
 export { THREE, box, trinkets };

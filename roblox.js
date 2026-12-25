@@ -1,6 +1,6 @@
 // Trang "Hành trình Roblox của team" (hash #roblox): cuộn đến đâu, cả team nhảy đến mốc đó.
-import { THREE, studio, placeholders, box } from './scene.js';
-import { roblox, ui } from './content.js';
+import { THREE, fit, studio, placeholders, box } from './scene.js';
+import { roblox, games, ui } from './content.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, text, parent) => { const n = document.createElement(tag); if (text) n.textContent = text; parent?.append(n); return n; };
@@ -18,13 +18,18 @@ export function renderRoblox(lang) {
     el('time', m.time, card); el('h2', m.title[lang], card); el('p', m.text[lang], card);
     return s;
   }));
-  $('#rGames').replaceChildren(...roblox.games.map((g) => {
-    const li = el('li');
-    if (g.image) { const i = el('img', '', li); i.src = g.image; i.alt = g.name[lang]; }
-    el('h3', g.name[lang], li); el('p', g.text[lang], li);
-    if (g.url) { const a = el('a', t.play, li); a.href = g.url; a.target = '_blank'; a.rel = 'noopener'; }
-    return li;
-  }));
+  // cùng một danh sách game cho mục "Our games" trên trang chính và cuối trang này
+  for (const id of ['#gameList', '#rGames']) {
+    const items = games.map((g) => {
+      const li = el('li');
+      if (g.image) { const i = el('img', '', li); i.src = g.image; i.alt = g.name[lang]; }
+      el('h3', g.name[lang], li); el('p', g.text[lang], li);
+      if (g.url) { const a = el('a', t.play, li); a.href = g.url; a.target = '_blank'; a.rel = 'noopener'; }
+      return li;
+    });
+    if (!items.length) { const li = el('li', t.gamesEmpty); li.className = 'empty'; items.push(li); }
+    $(id).replaceChildren(...items);
+  }
 }
 
 // ---------- cảnh 3D ----------
@@ -65,7 +70,7 @@ export function tickRoblox(dt, time) {
   const { renderer, scene, camera } = world;
   smooth += (progress - smooth) * (still ? 1 : 1 - Math.exp(-dt * 6));
   const w = page.clientWidth, h = page.clientHeight, narrow = w < 860;
-  renderer.setSize(w, h, false);
+  fit(renderer, w, h);
   crew.forEach((a, n) => {
     // mỗi người nhảy lệch nhau một nhịp
     const s = THREE.MathUtils.clamp(smooth - n * 0.08 + 0.08, 0, roblox.milestones.length + 1);

@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ABC Studio | Portfolio</title>
+<title>Comm Studio | Portfolio</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<meta name="claude:search" content="A bilingual Vietnamese and English 3D portfolio for a UI/UX and 3D environment designer who also works on Roblox. Scrolling moves a camera through a bright studio scene, projects open into detail views, and models can be viewed in colour, clay or wireframe. Content is sample placeholder.">
+<meta name="claude:search" content="A bilingual Vietnamese and English 3D portfolio for a UI/UX and 3D environment designer who also works on Roblox. Scrolling moves a camera through a bright studio scene, projects open into detail views, and models can be viewed in colour, clay or wireframe. Much of the written content is sample placeholder.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
+<div id="intro"></div>
 <div id="boot" role="status">
   <p data-t="booting"></p>
   <progress id="bootBar" max="1" value="0" aria-label="Loading"></progress>
@@ -39,6 +40,7 @@
     <div class="copy">
       <h1 data-t="heroTitle"></h1>
       <p class="lead" data-t="heroLead"></p>
+      <ul class="trust"><li data-t="trust1"></li><li data-t="trust2"></li><li data-t="trust3"></li><li data-t="trust4"></li></ul>
       <div class="actions">
         <a class="btn solid" href="#work" data-t="seeWork"></a>
         <a class="btn" href="#contact" data-t="hire"></a>
@@ -87,12 +89,29 @@
     </div>
   </section>
 
+  <section id="process" class="plain">
+    <div class="wrap">
+      <h2 data-t="processTitle"></h2>
+      <p data-t="processText"></p>
+      <ol class="road" id="roadmap"></ol>
+      <div class="road-end"><p data-t="processNote"></p><a class="btn solid" href="#contact" data-t="hire"></a></div>
+    </div>
+  </section>
+
+  <section id="games" class="plain">
+    <div class="wrap">
+      <h2 data-t="gamesTitle"></h2>
+      <p data-t="gamesText"></p>
+      <ul id="gameList"></ul>
+    </div>
+  </section>
+
   <section id="reviews" class="plain">
     <div class="wrap">
       <h2 data-t="reviewsTitle"></h2>
       <p data-t="reviewsText"></p>
       <p class="slot-note" id="slotNote" data-t="slotNote"></p>
-      <ul id="clientList"></ul>
+      <div class="marquee"><ul id="clientList"></ul></div>
       <h3 data-t="proofTitle" id="proofHead"></h3>
       <div id="proofList"></div>
       <h3 data-t="quotesTitle" id="quoteHead"></h3>
@@ -103,7 +122,6 @@
   <section id="faq" class="plain">
     <div class="wrap narrow">
       <h2 data-t="faqTitle"></h2>
-      <p data-t="faqSample"></p>
       <div id="faqList"></div>
     </div>
   </section>
@@ -112,6 +130,7 @@
     <div class="copy">
       <h2 data-t="contactTitle"></h2>
       <p data-t="contactText"></p>
+      <ul class="trust"><li data-t="trust1"></li><li data-t="trust2"></li><li data-t="trust3"></li><li data-t="trust4"></li></ul>
       <form id="form">
         <label><span data-t="fName"></span><input id="fName" name="name" required autocomplete="name"></label>
         <label><span data-t="fEmail"></span><input id="fEmail" name="email" type="email" required autocomplete="email"></label>
@@ -156,6 +175,28 @@
     <button class="btn solid" id="next" type="button"></button>
   </article>
 </div>
+
+<div class="profile" id="profile" hidden role="dialog" aria-modal="true" aria-labelledby="pName">
+  <header>
+    <button class="btn" id="pBack" type="button" data-t="back"></button>
+    <nav id="pTabs"></nav>
+    <button class="lang" id="pLang" type="button"></button>
+  </header>
+  <section class="p-hero">
+    <div>
+      <h1 id="pName"></h1>
+      <p class="p-role" id="pRole"></p>
+      <p class="lead" id="pBio"></p>
+      <ul class="chips" id="pSkills"></ul>
+      <div class="actions"><button class="btn solid" id="pHire" type="button" data-t="hireMe"></button><a class="btn" id="pLink" target="_blank" rel="noopener" data-t="profile" hidden></a></div>
+    </div>
+    <figure id="pCover"></figure>
+  </section>
+  <section id="pAssetsSec"><h2>Assets</h2><div id="pList"></div></section>
+  <section class="p-cta"><h2 data-t="ctaTitle"></h2><div class="actions"><a class="btn solid" href="#contact" data-t="hireMe" id="pHire2"></a><a class="btn" id="pNext"></a></div></section>
+</div>
+
+<button type="button" class="to-top" id="toTop" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
 
 <dialog id="zoom"><button type="button" class="btn" id="zoomClose"></button><img id="zoomImg" alt=""></dialog>
 

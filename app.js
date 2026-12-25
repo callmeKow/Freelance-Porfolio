@@ -1,8 +1,13 @@
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { THREE, studio, makeModel, fetchModel, placeholders, setMode, trinkets, box } from './scene.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { THREE, fit, studio, makeModel, fetchModel, placeholders, setMode, trinkets, box } from './scene.js';
 import { renderRoblox, tickRoblox, isRobloxOpen, startRoblox } from './roblox.js';
+import { renderMember, tickMember } from './member.js';
+import { playIntro } from './intro.js';
+import { gadgetSets, gadgetPreview } from './gadgets.js';
+import { makeReveal } from './fx.js';
 import { icons } from './icons.js';
-import { profile, models, projects, process as steps, skills, journey, team, roblox, services, clients, proofs, reviews, showClientSlots, samples, faq, ui } from './content.js';
+import { profile, models, projects, process as steps, skills, journey, team, games, services, clients, proofs, reviews, showClientSlots, samples, faq, ui, hireSteps } from './content.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, text, parent) => { const n = document.createElement(tag); if (text) n.textContent = text; parent?.append(n); return n; };
@@ -14,8 +19,42 @@ let current = null; // dự án đang mở
 let hovered = null;
 
 // ================= chữ =================
-const gmail = (body = '') => `https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(profile.email)}&su=${encodeURIComponent('Portfolio')}&body=${encodeURIComponent(body)}`;
-const ids = ['about', 'services', 'work', 'journey', 'team', 'reviews', 'faq', 'contact'];
+const ids = ['about', 'services', 'work', 'journey', 'team', 'games', 'reviews', 'faq', 'contact'];
+// roadmap quy trình: mỗi bước một chặng, hiện dần khi cuộn tới
+const stepIcons = [
+  'M4 5h16v11H10l-5 4v-4H4zM8 10.5h.01M12 10.5h.01M16 10.5h.01',
+  'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01',
+  'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4',
+  'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
+  'M12 3l2.2 6.3L21 12l-6.8 2.7L12 21l-2.2-6.3L3 12l6.8-2.7z',
+  'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2.2-.6-1.5.3-2.8 2-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10zM7.5 12h.01M9.5 8h.01M14.5 8h.01',
+  'M20 7L10 17l-5-5',
+];
+let roadSeen = false;
+const roadWatch = new IntersectionObserver(([e]) => {
+  if (e.isIntersecting) { roadSeen = true; e.target.classList.add('seen'); roadWatch.disconnect(); }
+}, { threshold: 0.15 });
+function roadmap() {
+  const list = $('#roadmap');
+  list.innerHTML = hireSteps.map((x, i) => `<li style="--i:${i}"${i ? '' : ' class="here" aria-current="step"'}><span class="node"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${stepIcons[i % stepIcons.length]}"/></svg></span>
+    <div class="card">${i ? '' : `<svg class="bang" viewBox="0 0 64 60" aria-hidden="true"><path d="M9 5h17l-5 31H11zM11 44h11v11H11z" transform="rotate(8 17 30)"/><path d="M40 8h18L44 37l-10-4zM31 41l11 4-4 11-11-4z"/></svg><svg class="boom" viewBox="0 0 60 60" aria-hidden="true"><path d="M50 10L4 2l30 24L2 34l32 4-18 20 30-18 4 18 6-26z"/></svg><em>${ui[lang].here}</em>`}<small>0${i + 1}</small><h3>${x.name[lang]}</h3><p>${x.text[lang]}</p></div></li>`).join('');
+  list.classList.toggle('seen', roadSeen);
+  if (!roadSeen) roadWatch.observe(list);
+}
+
+// dải thẻ chạy liên tục: lặp đủ để phủ màn hình rộng, rồi nhân đôi để nối vòng không bị hụt
+function marquee(list) {
+  const items = [...list.children];
+  if (!items.length) return;
+  const half = items.length * Math.ceil(8 / items.length);
+  for (let i = items.length; i < half * 2; i++) {
+    const copy = items[i % items.length].cloneNode(true);
+    copy.classList.add('copy-item'); copy.setAttribute('aria-hidden', 'true'); copy.inert = true;
+    list.append(copy);
+  }
+  list.style.setProperty('--time', `${half * 7}s`); // số càng lớn chạy càng chậm
+}
+
 // khách hàng, minh chứng, đánh giá: chỉ hiện dữ liệu thật, phần trống là ô chờ (tắt bằng showClientSlots)
 function renderClients() {
   const t = ui[lang];
@@ -57,10 +96,12 @@ function renderClients() {
       const mark = el('i', c.name[lang].slice(-1), n); mark.setAttribute('aria-hidden', 'true');
       el('b', c.name[lang], n); el('span', `${c.work[lang]}, ${c.year}`, n);
     })))
-    + fill('#proofList', '#proofHead', shots, demo(samples.proofs, (p) => sample('div', (n) => { el('b', p.title[lang], n); el('span', p.text[lang], n); })))
+    + fill('#proofList', '#proofHead', shots, demo(samples.proofs, (p) => sample('div', (n) => { const art = el('img', '', n); art.src = p.image; art.alt = ''; el('b', p.title[lang], n); el('span', p.text[lang], n); })))
     + fill('#reviewList', '#quoteHead', quotes, demo(samples.reviews, (r) => sample('li', (n) => {
       stars(r.stars, n); el('blockquote', r.quote[lang], n); el('b', r.name[lang], n); el('span', r.role[lang], n);
     })));
+  marquee($('#clientList'));
+  roadmap();
   $('#slotNote').hidden = !showClientSlots || (clients.length && proofs.length && reviews.length);
   $('#reviews').hidden = !total;
   const nav = document.querySelector('#nav a[href="#reviews"]');
@@ -70,11 +111,18 @@ function renderClients() {
 function render() {
   const t = ui[lang];
   document.documentElement.lang = lang;
-  document.title = `${profile.name} | Portfolio`;
+  document.title = `${profile.name} | ${ui[lang].siteTitle}`;
   $('#brand').textContent = profile.name;
-  $('#lang').textContent = lang === 'vi' ? 'English' : 'Tiếng Việt';
+  $('#lang').textContent = lang === 'vi' ? 'Tiếng Việt' : 'English';
   document.querySelectorAll('[data-t]').forEach((n) => { n.textContent = t[n.dataset.t]; });
   $('#modes').setAttribute('aria-label', t.modes);
+  $('#bootBar').setAttribute('aria-label', t.booting);
+  // lời nhắc của form theo ngôn ngữ trang, không theo ngôn ngữ trình duyệt
+  document.querySelectorAll('#form input, #form textarea').forEach((f) => {
+    f.setCustomValidity('');
+    f.oninvalid = () => f.setCustomValidity(f.validity.valueMissing ? t.required : f.validity.typeMismatch ? t.badEmail : '');
+    f.oninput = () => f.setCustomValidity('');
+  });
   $('#nav').replaceChildren(...t.nav.map((label, i) => { const a = el('a', label); a.href = '#' + ids[i]; return a; }));
   const rLink = el('a', t.rNav, $('#nav'));
   rLink.href = '#roblox';
@@ -101,11 +149,11 @@ function render() {
   }));
   $('#timeline').replaceChildren(...journey.map((j) => { const li = el('li'); el('time', j.time, li); el('h3', j.h[lang], li); el('p', j.p[lang], li); return li; }));
   $('#members').replaceChildren(...team.map((m) => {
-    const li = el('li');
-    const face = el(m.photo ? 'img' : 'span', m.photo ? '' : m.name.trim().split(' ').pop()[0], li);
-    if (m.photo) { face.src = m.photo; face.alt = m.name; }
+    const li = el('li'), name = m.name[lang];
+    const face = el(m.photo ? 'img' : 'span', m.photo ? '' : name.trim().split(' ').pop()[0], li);
+    if (m.photo) { face.src = m.photo; face.alt = name; }
     const d = el('div', '', li);
-    const link = el('a', m.name, el('h3', '', d));
+    const link = el('a', name, el('h3', '', d));
     link.href = '#' + m.id;
     el('b', m.role[lang], d); el('p', m.bio[lang], d);
     return li;
@@ -126,6 +174,9 @@ function render() {
     a.style.setProperty('--brand', icons[key].color);
     return li;
   }));
+  $('#pLang').textContent = $('#lang').textContent;
+  $('#toTop').title = t.toTop;
+  $('#toTop').setAttribute('aria-label', t.toTop);
   if (current) fillDetail(current);
 }
 $('#lang').onclick = () => { lang = lang === 'vi' ? 'en' : 'vi'; store.set(lang); render(); window.ScrollTrigger?.refresh(); };
@@ -165,12 +216,13 @@ const restore = (d) => fields.forEach((f) => { if (d[f]) $('#' + f).value = d[f]
 if (window.claude?.hot?.ready) window.claude.hot.ready(restore); else restore(window.claude?.hot?.data ?? {});
 
 // ================= tải sẵn =================
+const introDone = playIntro();
 const booted = new Promise((open) => {
   const modelFiles = [models.avatar, ...models.team, ...Object.values(models.projects), ...models.assets, ...team.flatMap((m) => m.assets.map((a) => a.file))];
-  const imageFiles = [...projects.flatMap((p) => p.shots), ...team.flatMap((m) => [m.photo, ...m.images.map((i) => i.file)]), ...roblox.games.map((g) => g.image), ...clients.map((c) => c.logo), ...proofs.map((p) => p.image), ...reviews.map((r) => r.photo)];
+  const imageFiles = [...projects.flatMap((p) => p.shots), ...team.flatMap((m) => [m.photo, m.cover, ...m.works.flatMap((w) => w.views.flatMap((v) => v.images.map((i) => i.file)))]), ...games.map((g) => g.image), ...clients.map((c) => c.logo), ...proofs.map((p) => p.image), ...reviews.map((r) => r.photo)];
   const image = (src) => new Promise((done, fail) => { const i = new Image(); i.onload = done; i.onerror = fail; i.src = src; });
   const jobs = [...[...new Set(modelFiles.filter(Boolean))].map((u) => () => fetchModel(u)), ...[...new Set(imageFiles.filter(Boolean))].map((u) => () => image(u))];
-  const close = () => { $('#boot').classList.add('done'); open(); };
+  const close = () => { $('#boot').classList.add('done'); introDone.then(open); };
   let finished = 0;
   if (!jobs.length) return close();
   setTimeout(() => { $('#skip').hidden = false; }, 6000); // mạng chậm thì cho vào trước, phần còn lại tải tiếp
@@ -190,6 +242,7 @@ const pointer = { x: 0, y: 0 };
 addEventListener('pointermove', (e) => { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; });
 
 let hero, plinth, mixer, actions = {}, orbit = [], stations = {}, path = [], crew = [];
+let gadgets, reveal, motes, assembled = 1;
 const applyMode = () => { if (!main) return; setMode(main.scene, mode); setMode(view.scene, mode); };
 
 if (main) {
@@ -212,21 +265,28 @@ if (main) {
   const items = models.assets.length ? models.assets.map((u) => makeModel(u, null, 0.6, applyMode)) : trinkets();
   orbit = items.map((o, i) => { scene.add(o); return { o, a: (i / items.length) * Math.PI * 2, y: 0.8 + (i % 3) * 0.75 }; });
 
-  // 3 trạm dự án, xếp vòng cung phía trái
-  projects.forEach((p, i) => {
+  // mục Dự án: dàn đồ retro lơ lửng, mỗi nhóm món đồ mở một dự án
+  gadgets = new THREE.Group();
+  for (const p of projects) {
     const g = new THREE.Group();
-    const a = -Math.PI / 2 + (i - 1) * 0.46;
-    g.position.set(Math.sin(a) * 6.5, 0, Math.cos(a) * 6.5);
-    g.rotation.y = a + Math.PI;
-    g.rotation.y = Math.PI / 2;
-    box(1.9, 0.3, 1.9, 0xffffff, 0, 0.15, 0, g, 0.12);
-    const m = makeModel(models.projects[p.id], placeholders[p.id], 2, applyMode);
-    m.position.y = 0.35;
-    g.add(m);
-    g.userData = { m, id: p.id };
+    g.add(...(gadgetSets[p.id]?.() ?? []));
+    g.userData = { id: p.id, lift: 0 };
     stations[p.id] = g;
-    scene.add(g);
-  });
+    gadgets.add(g);
+  }
+  // dựng hiệu ứng khi cả dàn còn ở gốc toạ độ, sau đó mới dời vào chỗ
+  main.renderer.localClippingEnabled = true;
+  const centre = new THREE.Vector3(-6.3, 2, 0);
+  reveal = makeReveal(gadgets, gadgets, { y0: centre.y - 1.9, span: 3.9, count: innerWidth < 700 ? 4500 : 11000, size: 0.035, centre: new THREE.Vector3(), spread: 3, scan: false });
+  // bụi lơ lửng quanh dàn đồ
+  const dust = new Float32Array(360 * 3);
+  for (let i = 0; i < dust.length; i += 3) dust.set([(Math.random() - 0.5) * 7, (Math.random() - 0.5) * 4.6, (Math.random() - 0.5) * 3], i);
+  motes = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(dust, 3)),
+    new THREE.PointsMaterial({ color: 0x6f7fe8, size: 0.04, transparent: true, opacity: 0.55, depthWrite: false }));
+  gadgets.add(motes);
+  gadgets.position.copy(centre);
+  gadgets.rotation.y = Math.PI / 2;
+  scene.add(gadgets);
 
   // bậc thang hành trình, phía sau
   for (let i = 0; i < 6; i++) {
@@ -246,10 +306,10 @@ if (main) {
   // bấm trực tiếp vào vật thể trong cảnh
   const ray = new THREE.Raycaster(), p2 = new THREE.Vector2();
   addEventListener('click', (e) => {
-    if (current || e.target.closest('.copy,.bar,.modes,.promo,.plain')) return;
+    if (current || e.target.closest('.copy,.bar,.modes,.promo,.plain,.to-top')) return;
     p2.set((e.clientX / innerWidth) * 2 - 1, -((e.clientY - offset) / $('#stage').clientHeight) * 2 + 1);
     ray.setFromCamera(p2, main.camera);
-    const hit = ray.intersectObjects([...Object.values(stations), ...crew].filter((o) => o.visible), true)[0];
+    const hit = ray.intersectObjects([...(gadgets.visible && assembled > 0.9 ? Object.values(stations) : []), ...crew.filter((o) => o.visible)], true)[0];
     if (hit) { let o = hit.object; while (o && !o.userData.id) o = o.parent; if (o) location.hash = o.userData.id; }
   });
 }
@@ -267,9 +327,9 @@ document.querySelectorAll('#modes button').forEach((b) => {
 const shots = [
   { pos: [1.2, 2.5, 8], look: [0, 1.55, 0], shift: 0.22 },
   { pos: [-5.6, 3.6, 6.6], look: [0, 1.6, 0], shift: -0.23 },
-  { pos: [6.2, 5, 0.3], look: [-6.3, 0.9, 0], shift: 0.2 },
+  { pos: [6.2, 5, 0.3], look: [-6.3, 0.9, 0], shift: 0.2, far: 2.1 },
   { pos: [0.6, 4.2, 3.6], look: [0, 1.1, -7], shift: -0.22 },
-  { pos: [9, 3, 9.5], look: [9, 1.4, 0], shift: 0.23 },
+  { pos: [9, 3, 9.5], look: [9, 1.4, 0], shift: 0.23, far: 1.85 },
   { pos: [0, 2.2, 7.5], look: [0, 1.6, 0], shift: -0.22 },
 ];
 const sections = [...document.querySelectorAll('.scene')];
@@ -280,6 +340,7 @@ function readScroll() {
   let i = 0;
   while (i < centers.length - 2 && mid > centers[i + 1]) i++;
   progress = i + THREE.MathUtils.clamp((mid - centers[i]) / (centers[i + 1] - centers[i]), 0, 1);
+  if (innerWidth < 860) progress = sections.slice(1).reduce((sum, s) => sum + THREE.MathUtils.clamp((innerHeight - s.getBoundingClientRect().top) / (innerHeight * 0.6), 0, 1), 0);
   // mục đang xem (kể cả các mục nền đặc) và trạng thái thanh trên cùng
   const current_ = [...document.querySelectorAll('.scene, .plain:not([hidden])')].filter((s) => s.offsetTop <= mid).pop() || sections[0];
   const active = current_.id;
@@ -293,7 +354,8 @@ function readScroll() {
 let offset = 0;
 function followPlain() {
   const stage = $('#stage'), h = stage.clientHeight;
-  let next = 0;
+  let next = 0, seen = false;
+  covered = false;
   for (let n = 0; n < sections.length - 1; n++) {
     const gap = [...document.querySelectorAll('.plain:not([hidden])')]
       .filter((s) => s.offsetTop > sections[n].offsetTop && s.offsetTop < sections[n + 1].offsetTop);
@@ -303,15 +365,18 @@ function followPlain() {
     const mid = innerHeight / 2;
     if (progress > n && progress < n + 1) progress = (top + bottom) / 2 > mid ? n : n + 1;
     if (top >= h || bottom <= 0) continue;
+    seen = true;
+    if (top <= 0 && bottom >= innerHeight) covered = true;
+    if (innerWidth < 860) continue; // điện thoại: không dời canvas (dễ giật), mục nền đặc lướt lên trên với mép chuyển mờ
     if (top > 0 && top >= h - bottom) { next = top - h; progress = n; } // cảnh trên đang rời màn hình
     else { next = Math.min(bottom, h); progress = n + 1; } // cảnh dưới đang đi vào
   }
-  if (Math.abs(progress - lastProgress) >= 0.5) snap = true;
+  if (seen && Math.abs(progress - lastProgress) >= 0.5) snap = true; // chỉ nhảy camera khi vừa qua mục nền đặc
   lastProgress = progress;
   offset = next;
   stage.style.transform = offset ? `translateY(${offset}px)` : '';
 }
-let lastProgress = 0, snap = false;
+let lastProgress = 0, snap = false, covered = false; // covered: cảnh 3D bị che kín, khỏi vẽ
 addEventListener('scroll', readScroll, { passive: true });
 
 const va = new THREE.Vector3(), vb = new THREE.Vector3(), pos = new THREE.Vector3(...shots[0].pos), look = new THREE.Vector3(...shots[0].look);
@@ -321,15 +386,18 @@ let intro = false; // đang chạy hiệu ứng xuất hiện của avatar
 function updateMain(dt, time) {
   const { camera, renderer, scene } = main;
   const i = Math.min(Math.floor(progress), shots.length - 2), f = THREE.MathUtils.smootherstep(progress - i, 0, 1);
-  const A = shots[i], B = shots[i + 1], k = still || snap ? 1 : 1 - Math.exp(-dt * 5);
+  const A = shots[i], B = shots[i + 1], k = still || snap ? 1 : 1 - Math.exp(-dt * (innerWidth < 860 ? 9 : 5));
   snap = false;
   const narrow = innerWidth < 860;
   va.set(...A.pos).lerp(vb.set(...B.pos), f);
   const tl = new THREE.Vector3(...A.look).lerp(vb.set(...B.look), f);
-  if (narrow) va.sub(tl).multiplyScalar(1.45).add(tl);
+  if (narrow) va.sub(tl).multiplyScalar(THREE.MathUtils.lerp(A.far || 1.45, B.far || 1.45, f)).add(tl);
   if (!still && !narrow) { va.x += pointer.x * 0.35; va.y -= pointer.y * 0.2; }
   pos.lerp(va, k); look.lerp(tl, k);
-  shift += (THREE.MathUtils.lerp(A.shift, B.shift, f) - shift) * k;
+  // cảnh Liên hệ: nhân vật đứng cạnh form, không bám theo mép màn hình rộng
+  const near6 = -THREE.MathUtils.clamp(0.5 - ($('#contact .copy').getBoundingClientRect().left - innerHeight * 0.45) / innerWidth, 0, 0.22);
+  const sx = (s) => (s === shots.at(-1) ? near6 : s.shift);
+  shift += (THREE.MathUtils.lerp(sx(A), sx(B), f) - shift) * k;
   camera.position.copy(pos);
   camera.lookAt(look);
   const w = innerWidth, h = $('#stage').clientHeight;
@@ -355,11 +423,30 @@ function updateMain(dt, time) {
     it.o.rotation.set(t * 0.5 + n, t * 0.35, 0);
     show(it.o, about * 1.1);
   });
-  for (const g of Object.values(stations)) {
-    const on = hovered === g.userData.id, m = g.userData.m;
-    show(g, work);
-    m.position.y += ((on ? 0.75 : 0.35) - m.position.y) * k;
-    m.rotation.y = on ? m.rotation.y + dt * 1.4 : m.rotation.y + (Math.sin(t * 0.5) * 0.2 - m.rotation.y) * k;
+  // dàn đồ hiện đầy đủ khi ở mục Dự án, cuộn xuống tiếp thì tan thành hạt (cuộn lên thì ghép lại)
+  const plainMode = still || mode !== 'color'; // không chạy hiệu ứng: chỉ thu nhỏ dần như các cảnh khác
+  if (plainMode) show(gadgets, work);
+  else { gadgets.scale.setScalar(1); gadgets.visible = progress > 1.5 && progress < 2.8; }
+  const past = (innerHeight - $('#work').getBoundingClientRect().bottom) / innerHeight; // phần màn hình đã cuộn qua mục Dự án
+  const goal = plainMode ? 1 : 1 - THREE.MathUtils.clamp((past - 0.03) / 0.47, 0, 1);
+  assembled = plainMode || Math.abs(goal - assembled) < 0.003 ? goal : assembled + (goal - assembled) * Math.min(1, dt * 6);
+  if (gadgets.visible) {
+    const fade = plainMode ? 1 : THREE.MathUtils.clamp((2.8 - progress) / 0.25, 0, 1); // bụi mờ dần trước khi sang cảnh sau
+    reveal.update(assembled, t, fade);
+    motes.material.opacity = 0.55 * fade;
+    const float = assembled >= 1 ? 1 : 0; // chỉ bồng bềnh khi đã ghép xong để các lớp không lệch nhau
+    let n = 0;
+    for (const g of Object.values(stations)) {
+      const on = hovered === g.userData.id;
+      g.userData.lift += ((on ? 1 : 0) - g.userData.lift) * k;
+      for (const o of g.children) {
+        const home = o.userData.home;
+        o.position.y = home.y + float * (Math.sin(t * 1.1 + n * 1.7) * 0.09 + g.userData.lift * 0.2);
+        o.rotation.z = home.rz + float * Math.sin(t * 0.7 + n) * (0.035 + g.userData.lift * 0.08);
+        n++;
+      }
+    }
+    motes.rotation.y = Math.sin(t * 0.12) * 0.35;
   }
   path.forEach((s, n) => {
     s.visible = road > 0.01;
@@ -387,21 +474,35 @@ let viewModel, controls;
 if (view) {
   controls = new OrbitControls(view.camera, $('#viewer'));
   controls.enablePan = false; controls.enableDamping = true;
-  controls.minDistance = 3; controls.maxDistance = 10;
+  controls.minDistance = 1; controls.maxDistance = 10;
+  controls.zoomToCursor = true; // lăn chuột phóng vào đúng chỗ con trỏ để soi chi tiết
   controls.autoRotate = !still; controls.autoRotateSpeed = 1.2;
 }
 let viewMixer = null, assetIndex = 0;
 const meta = (rows) => $('#dMeta').replaceChildren(...rows.map(([a, b]) => { const d = el('div'); el('dt', a, d); el('dd', b, d); return d; }));
 
-function showModel(url, sample) {
+// vật liệu kim loại cần môi trường để phản chiếu, nếu không sẽ bị tối
+let envMap = null;
+function reflect(root) {
+  envMap ??= new THREE.PMREMGenerator(view.renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of [o.userData.color ?? o.material].flat()) if (m.metalnessMap) { m.envMap = envMap; m.needsUpdate = true; }
+  });
+}
+
+function showModel(url, sample, none) {
   if (!view) return;
   if (viewModel) view.scene.remove(viewModel);
   viewMixer = null;
+  viewModel = null;
   const status = $('#load');
+  if (none) { status.textContent = ''; return; }
   status.textContent = url ? ui[lang].loading : '';
-  const holder = makeModel(url, url ? null : placeholders[sample] || placeholders.island, 2, (h) => {
+  const holder = makeModel(url, url ? null : gadgetSets[sample] ? () => gadgetPreview(sample) : placeholders[sample] || placeholders.island, 2, (h) => {
     if (h !== viewModel) return; // người xem đã chọn model khác
     status.textContent = '';
+    reflect(h);
     if (h.userData.clips.length) { viewMixer = new THREE.AnimationMixer(h.userData.root); viewMixer.clipAction(h.userData.clips[0]).play(); }
     applyMode();
   }, () => { if (holder === viewModel) status.textContent = ui[lang].loadFail; });
@@ -432,54 +533,34 @@ function picture(src, caption) {
 }
 $('#zoomClose').onclick = () => $('#zoom').close();
 
-function fillMember(m) {
-  const t = ui[lang];
-  $('#dTitle').textContent = m.name;
-  $('#dSummary').textContent = m.bio[lang];
-  meta([[t.role, m.role[lang]]]);
-  if (m.url) { const d = el('div', '', $('#dMeta')); el('dt', t.profile, d); const a = el('a', m.url.replace(/^https?:\/\//, ''), el('dd', '', d)); a.href = m.url; a.target = '_blank'; a.rel = 'noopener'; }
-  const list = el('div'); list.className = 'assets';
-  const info = el('p');
-  const pick = (i) => {
-    assetIndex = i;
-    [...list.children].forEach((c, n) => c.setAttribute('aria-pressed', n === i));
-    info.textContent = m.assets[i].info?.[lang] ?? '';
-  };
-  m.assets.forEach((x, i) => { const b = el('button', x.name[lang], list); b.type = 'button'; b.onclick = () => { pick(i); showModel(x.file, x.sample); }; });
-  if (m.assets.length) pick(Math.min(assetIndex, m.assets.length - 1));
-  $('#dBody').replaceChildren(el('h3', t.assets3d), list, info, el('h3', t.art2d));
-  $('#dShots').replaceChildren(...m.images.map((x) => {
-    const f = el('figure');
-    if (x.file) f.append(picture(x.file, x.caption[lang])); else el('div', t.shot, f);
-    el('figcaption', x.caption[lang], f);
-    return f;
-  }));
-  $('#next').textContent = `${t.nextMember}: ${team[(team.indexOf(m) + 1) % team.length].name}`;
-}
-
 const isMember = (x) => team.includes(x);
-const fillDetail = (x) => (isMember(x) ? fillMember(x) : fillProject(x));
+const fillDetail = (x) => (isMember(x) ? renderMember(x, lang, { picture, still }) : fillProject(x));
 
 function route() {
   const item = [...projects, ...team].find((x) => '#' + x.id === location.hash) || null;
-  const panel = $('#detail');
   if ($('#zoom').open) $('#zoom').close();
   if (!item) {
-    if (current) { current = null; panel.hidden = true; document.body.classList.remove('locked'); $('main').inert = false; }
+    if (current) {
+      current = null; $('#detail').hidden = true; $('#profile').hidden = true;
+      document.body.classList.remove('locked'); $('main').inert = false;
+      document.title = `${profile.name} | ${ui[lang].siteTitle}`;
+      if (location.hash && location.hash !== '#roblox') document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+    }
     return;
   }
   const opening = !current;
+  const member = isMember(item);
   current = item;
-  assetIndex = 0;
-  panel.hidden = false;
+  const panel = member ? $('#profile') : $('#detail');
+  $('#detail').hidden = member;
+  $('#profile').hidden = !member;
   document.body.classList.add('locked');
   $('main').inert = true;
   fillDetail(item);
-  panel.querySelector('article').scrollTop = 0;
-  if (isMember(item)) showModel(item.assets[0]?.file, item.assets[0]?.sample);
-  else showModel(models.projects[item.id], item.id);
+  (member ? panel : panel.querySelector('article')).scrollTop = 0;
+  if (!member) showModel(models.projects[item.id], item.id);
   if (opening && !still) window.gsap?.fromTo(panel, { clipPath: 'circle(0% at 25% 60%)' }, { clipPath: 'circle(150% at 25% 60%)', duration: 0.8, ease: 'power3.inOut', clearProps: 'clipPath' });
-  $('#close').focus({ preventScroll: true });
+  $(member ? '#pBack' : '#close').focus({ preventScroll: true });
 }
 const closeDetail = () => {
   const back = isMember(current) ? 'team' : 'work';
@@ -487,8 +568,10 @@ const closeDetail = () => {
   route();
   $('#' + back).scrollIntoView({ behavior: 'instant' });
 };
+$('#pBack').onclick = closeDetail;
+$('#pLang').onclick = () => $('#lang').click();
 $('#close').onclick = closeDetail;
-$('#next').onclick = () => { const list = isMember(current) ? team : projects; location.hash = list[(list.indexOf(current) + 1) % list.length].id; };
+$('#next').onclick = () => { location.hash = projects[(projects.indexOf(current) + 1) % projects.length].id; };
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && current && !$('#zoom').open) closeDetail(); });
 addEventListener('hashchange', route);
 
@@ -499,10 +582,25 @@ $('#nav').addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(
 addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
 addEventListener('click', (e) => { if (!e.target.closest('.bar')) setMenu(false); });
 
+// ================= nút lên đầu trang =================
+// mỗi trang phủ (thành viên, Roblox, dự án) cuộn riêng, nên nút phải biết đang cuộn khung nào
+const scroller = () => (!$('#profile').hidden ? $('#profile') : !$('#roblox').hidden ? $('#roblox') : !$('#detail').hidden ? $('#detail article') : document.scrollingElement);
+const checkTop = () => { $('#toTop').hidden = scroller().scrollTop < innerHeight * 0.6; };
+addEventListener('scroll', checkTop, { passive: true, capture: true });
+addEventListener('hashchange', () => requestAnimationFrame(checkTop));
+addEventListener('click', () => requestAnimationFrame(checkTop)); // nút Quay lại đóng trang mà không đổi hash
+addEventListener('keyup', () => requestAnimationFrame(checkTop));
+$('#toTop').onclick = () => scroller().scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
+
+// ================= hạn chế sao chép =================
+// chỉ làm khó người xem thông thường; không chặn được chụp màn hình hay công cụ của trình duyệt
+for (const type of ['contextmenu', 'dragstart']) addEventListener(type, (e) => { if (!e.target.closest?.('input,textarea')) e.preventDefault(); });
+addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && ['s', 'u', 'p'].includes(e.key.toLowerCase())) e.preventDefault(); });
+
 // ================= vòng lặp =================
 function resize() {
   if (!main) return;
-  main.renderer.setSize(innerWidth, $('#stage').clientHeight, false);
+  fit(main.renderer, innerWidth, $('#stage').clientHeight);
   readScroll();
 }
 addEventListener('resize', resize);
@@ -517,15 +615,17 @@ if (main) {
   main.renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
     time += dt;
+    if (document.getElementById('intro')?.classList.contains('out') === false) return; // intro đang che, khỏi vẽ cảnh bên dưới
     if (isRobloxOpen()) tickRoblox(dt, time);
+    else if (current && isMember(current)) tickMember(dt);
     else if (current) {
       const c = $('#viewer'), w = c.clientWidth, h = c.clientHeight;
-      view.renderer.setSize(w, h, false);
+      fit(view.renderer, w, h);
       view.camera.aspect = w / h; view.camera.updateProjectionMatrix();
       controls.update();
       viewMixer?.update(still ? 0 : dt);
       view.renderer.render(view.scene, view.camera);
-    } else updateMain(dt, time);
+    } else if (!current && !covered) updateMain(dt, time);
   });
 }
 
