@@ -20,7 +20,42 @@ function switcher(labels, on, pick, parent) {
   return bar;
 }
 
+// phim: chỉ tải khi người xem bấm phát, rời trang thành viên thì tự dừng
+function videoBox(w, lang) {
+  const box = el('div');
+  box.className = 'mbox video';
+  el('h4', w.title[lang], box);
+  const v = el('video', '', box);
+  Object.assign(v, { controls: true, playsInline: true, preload: 'none', poster: w.video.poster, src: w.video.src });
+  v.setAttribute('aria-label', w.title[lang]);
+  el('p', w.text[lang], box);
+  return box;
+}
+addEventListener('hashchange', () => document.querySelectorAll('#pList video').forEach((v) => v.pause()));
+
+// một sản phẩm nhiều hình: xem từng tấm, bấm mũi tên hoặc vuốt để xem tiếp
+function carouselBox(images, key, lang, picture) {
+  const box = el('div'), track = el('div', '', box), bar = el('div', '', box);
+  box.className = 'mbox images'; track.className = 'slides'; bar.className = 'slide-bar';
+  track.append(...images.map((x) => picture(x.file, x.caption[lang])));
+  const at = () => Math.round(track.scrollLeft / (track.clientWidth || 1));
+  const go = (i) => track.scrollTo({ left: ((i + images.length) % images.length) * track.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const button = (text, label, step) => {
+    const b = el('button', text, bar);
+    b.type = 'button'; b.setAttribute('aria-label', label);
+    b.onclick = () => go(at() + step);
+  };
+  button('‹', lang === 'vi' ? 'Ảnh trước' : 'Previous image', -1);
+  const count = el('span', `1 / ${images.length}`, bar);
+  count.setAttribute('aria-live', 'polite');
+  button('›', lang === 'vi' ? 'Ảnh tiếp theo' : 'Next image', 1);
+  track.onscroll = () => { count.textContent = `${at() + 1} / ${images.length}`; };
+  return box;
+}
+
 function imageBox(w, key, lang, picture) {
+  if (w.video) return videoBox(w, lang);
+  if (w.views.length === 1 && w.views[0].images.length > 3) return carouselBox(w.views[0].images, key, lang, picture);
   const box = el('div'), grid = el('div');
   box.className = 'mbox images'; grid.className = 'gallery';
   const show = (i) => {
@@ -32,6 +67,91 @@ function imageBox(w, key, lang, picture) {
   box.append(grid);
   show(on);
   return box;
+}
+
+// hộp đĩa trên kệ (thành viên có `flip: true`): bấm thì hộp rút ra, bay vào giữa, xoay một vòng rồi mở nắp
+function discCase(w, key, lang, picture) {
+  const vi = lang === 'vi', title = w.title[lang], src = w.video?.poster ?? w.views[0].images[0].file;
+  const make = (cls, parent, tag = 'div', text = '') => { const n = el(tag, text, parent); n.className = cls; return n; };
+  const art = (parent) => { const i = el('img', '', parent); i.src = src; i.alt = ''; };
+  const slot = make('slot', null, 'button'), mini = make('mini', slot, 'span');
+  slot.type = 'button'; slot.setAttribute('aria-label', title);
+  art(make('mini-front', mini, 'span')); make('spine', mini, 'span', title);
+  make('slot-name', slot, 'span', title);
+  slot.onclick = () => {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const d = make('stage', document.body, 'dialog'), mover = make('mover', d), right = make('tray paper', mover);
+    make('rear', mover);
+    const lid = make('lid', mover);
+    art(make('lid-out', lid));
+    // khổ trang theo tỉ lệ tranh đầu tiên, để tranh phủ kín trang mà không bị cắt
+    const first = mini.querySelector('img');
+    if (first.naturalWidth) d.style.setProperty('--r', first.naturalHeight / first.naturalWidth);
+    const left = make('lid-in paper', lid);
+    // trang đầu là tên và mô tả, các trang sau là tranh (hoặc phim) của project
+    const pages = w.video ? [null, w.video] : [null, ...w.views.flatMap((v) => v.images)];
+    const page = (i, flying) => {
+      const p = make('page', null);
+      if (i === 0) {
+        p.classList.add('intro');
+        if (w.video) { p.classList.add('cd'); art(make('disc', p)); } // sách phim: trang trái là đĩa CD đang quay
+        el('h4', title, p); el('p', w.text[lang], p);
+      }
+      else if (w.video && i === 1) {
+        if (flying) art(p);
+        else Object.assign(el('video', '', p), { controls: true, playsInline: true, preload: 'none', poster: w.video.poster, src: w.video.src });
+      } else if (pages[i]) p.append(picture(pages[i].file, pages[i].caption[lang]));
+      else { p.classList.add('end'); p.textContent = 'THE END'; } // số trang lẻ: trang cuối ghi lời kết
+      return p;
+    };
+    const bar = make('book-bar', d), prev = make('btn', bar, 'button', '‹'), count = el('span', '', bar), next = make('btn', bar, 'button', '›');
+    const x = make('btn', bar, 'button', vi ? 'Cất lên kệ' : 'Put back');
+    prev.type = next.type = x.type = 'button';
+    prev.setAttribute('aria-label', vi ? 'Trang trước' : 'Previous page'); next.setAttribute('aria-label', vi ? 'Trang sau' : 'Next page');
+    const spreads = Math.ceil(pages.length / 2);
+    let at = 0, turning = false;
+    const state = () => { prev.disabled = at === 0; next.disabled = at === spreads - 1; count.textContent = `${at + 1} / ${spreads}`; prev.hidden = next.hidden = count.hidden = spreads < 2; };
+    left.append(page(0)); right.append(page(1)); state();
+    // lật trang: một tờ giấy quay quanh gáy, mặt trước và mặt sau là hai trang kề nhau
+    const turn = (step) => {
+      const to = at + step;
+      if (turning || to < 0 || to >= spreads || !d.classList.contains('open')) return;
+      turning = true;
+      const fwd = step > 0, leaf = make('leaf', mover);
+      make('face paper', leaf).append(page(2 * (fwd ? at : to) + 1, true));
+      make('face back paper', leaf).append(page(2 * (fwd ? to : at), true));
+      (fwd ? right : left).replaceChildren(page(2 * to + (fwd ? 1 : 0)));
+      const axis = innerWidth <= 640 ? 'rotateX' : 'rotateY', flat = `translateZ(6px) ${axis}(0deg)`, over = `translateZ(6px) ${axis}(${innerWidth <= 640 ? 180 : -180}deg)`;
+      leaf.animate([{ transform: fwd ? flat : over }, { transform: fwd ? over : flat }], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 800, easing: 'cubic-bezier(.4,.1,.2,1)', fill: 'forwards' }).finished.then(() => {
+        (fwd ? left : right).replaceChildren(page(2 * to + (fwd ? 0 : 1)));
+        leaf.remove(); at = to; turning = false; state();
+      });
+    };
+    prev.onclick = () => turn(-1); next.onclick = () => turn(1);
+    d.onkeydown = (e) => { if (e.key === 'ArrowLeft') turn(-1); if (e.key === 'ArrowRight') turn(1); };
+    d.showModal();
+    slot.classList.add('gone');
+    // đường bay: từ chỗ trên kệ đến giữa màn hình
+    const from = mini.getBoundingClientRect(), to = mover.getBoundingClientRect();
+    const start = `translate(${from.left + from.width / 2 - to.left - to.width / 2}px,${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${slot.offsetWidth * 0.78 / to.width}) rotateY(-28deg)`;
+    const fly = mover.animate([{ transform: start }, { transform: 'translate(0,-24px) scale(1.08) rotateY(200deg)', offset: 0.65 }, { transform: 'translate(0,0) scale(1) rotateY(360deg)' }], { duration: calm ? 0 : 1100, easing: 'cubic-bezier(.45,.05,.25,1)' });
+    fly.finished.then(() => { if (!closing) d.classList.add('open'); });
+    let closing = false;
+    const done = () => { removeEventListener('hashchange', done); d.close(); d.remove(); slot.classList.remove('gone'); };
+    const shut = () => {
+      if (closing) return;
+      closing = true;
+      mover.querySelectorAll('.leaf').forEach((n) => n.remove());
+      d.querySelector('video')?.pause();
+      d.classList.remove('open');
+      setTimeout(() => mover.animate([{ transform: 'none' }, { transform: start }], { duration: calm ? 0 : 600, easing: 'ease-in-out', fill: 'forwards' }).finished.then(done), calm ? 0 : 650);
+    };
+    x.onclick = shut;
+    d.oncancel = (e) => { e.preventDefault(); shut(); };
+    d.onclick = (e) => { if (e.target === d) shut(); };
+    addEventListener('hashchange', done);
+  };
+  return slot;
 }
 
 // Một renderer dùng chung cho mọi khung 3D (trình duyệt giới hạn số khung WebGL), rồi chép hình sang canvas của từng khung.
@@ -197,7 +317,11 @@ export function renderMember(m, lang, { picture, still }) {
       const mine = (x) => x.cat === c.id && (!it || x.item === it.id);
       const key = `${m.id}/${c.id}/${it?.id ?? ''}`;
       const works = m.works.filter(mine), assets = m.assets.filter(mine);
-      if (works.length) section.append(...works.flatMap((w, n) => imageBox(w, key + n, lang, picture)));
+      if (works.length && m.flip) {
+        const grid = el('div', '', section);
+        grid.className = 'shelf';
+        grid.append(...works.map((w, n) => discCase(w, key + n, lang, picture)));
+      } else if (works.length) section.append(...works.flatMap((w, n) => imageBox(w, key + n, lang, picture)));
       // model có xương và chuyển động (rigged) đứng cạnh model tĩnh trên cùng một hàng
       const still3d = assets.filter((x) => !x.rigged), moving = assets.filter((x) => x.rigged);
       if (still3d.length && moving.length) {

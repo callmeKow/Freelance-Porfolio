@@ -37,8 +37,9 @@ const DAN_CATEGORIES = [
 const TANIA_CATEGORIES = [cat('env2d', 'Môi trường 2D', '2D Environments'), cat('background', 'Bối cảnh', 'Backgrounds'), cat('web', 'Trang web', 'Websites')];
 const inCat = (cat, x, item) => ({ ...x, cat, item });
 
+const ANT_CATEGORIES = [cat('illustration', 'Minh hoạ', 'Illustration'), cat('animation', 'Hoạt hình', 'Animation'), cat('poster', 'Poster', 'Posters')];
 export const team = [
-  { id: 'tv1', name: { vi: 'Tino', en: 'Tino' }, photo: 'images/tv1/avatar.svg', url: '', accent: '#d9552f', color: 0xff7a59, service: 1, cover: 'images/tv1/cover.svg',
+  { id: 'tv1', card: { before: 'images/tv1/card-before.webp', after: 'images/tv1/card-after.webp' }, name: { vi: 'Tino', en: 'Tino' }, photo: 'images/tv1/avatar.svg', url: '', accent: '#d9552f', color: 0xff7a59, service: 1, cover: 'images/tv1/cover.svg',
     role: { vi: 'Hoạ sĩ môi trường và đạo cụ 3D', en: '3D environment and prop artist' },
     bio: { vi: 'Mình dựng môi trường trò chơi, bối cảnh và không gian 3D.', en: 'I build game environments, settings and 3D spaces.' },
     skills: { vi: ['Môi trường trò chơi', 'Dựng màn chơi', 'Bối cảnh', 'Ánh sáng và vật liệu'], en: ['Game environments', 'Level building', 'Settings', 'Lighting and materials'] },
@@ -49,12 +50,16 @@ export const team = [
       inCat('environment', asset('item', 'Quầy nước: trước (chưa texture)', 'Drink stall: before (untextured)', 'Cùng mô hình khi chưa có texture. Kéo để xoay.', 'The same model before texturing. Drag to rotate.', 'models/tv1/drink_stall_before.fbx')),
     ],
   },
-  { id: 'tv2', name: { vi: 'Dan', en: 'Dan' }, photo: 'images/tv2/avatar.svg', url: '', accent: '#6d28d9', color: 0x2b47f5, service: 1, cover: 'images/tv2/color-front.webp',
+  { id: 'tv2', card: { before: 'images/tv2/card-before.webp', after: 'images/tv2/card-after.webp' }, name: { vi: 'Dan', en: 'Dan' }, photo: 'images/tv2/avatar.svg', url: '', accent: '#6d28d9', color: 0x2b47f5, service: 1, cover: 'images/tv2/color-front.webp',
     role: { vi: 'Hoạ sĩ nhân vật và vũ khí 3D', en: '3D character and weapon artist' },
     bio: { vi: 'Mình dựng nhân vật, vũ khí, gắn xương và làm chuyển động cho trò chơi.', en: 'I model characters and weapons, with rigging and animation for games.' },
     skills: { vi: ['Dựng nhân vật', 'Vũ khí', 'Gắn xương và chuyển động', 'Phong cách Roblox'], en: ['Character modelling', 'Weapons', 'Rigging and animation', 'Roblox style'] },
     categories: DAN_CATEGORIES,
     works: [{
+      cat: 'other',
+      title: { vi: 'Nhân vật nam', en: 'Male character' },
+      views: [{ label: { vi: 'Khung dây', en: 'Wireframe' }, images: [pic('images/tv2/male-wireframe.webp', 'Nhân vật nam, lưới khung dây', 'Male character with wireframe')] }],
+    }, {
       cat: 'character', item: 'hainzo',
       title: { vi: 'Hainzo', en: 'Hainzo' },
       text: { vi: 'Nhân vật phong cách Roblox với đôi cánh nhiều lớp, giáp và cây thương. Xem bản hoàn thiện có màu và bản dựng khối.', en: 'A Roblox-style character with layered wings, armour and a spear. See the textured result and the untextured sculpt.' },
@@ -74,6 +79,56 @@ export const team = [
     skills: { vi: ['Môi trường 2D', 'Bối cảnh', 'Vẽ theo yêu cầu', 'Thiết kế trang web'], en: ['2D environments', 'Backgrounds', 'Commissions', 'Web design'] },
     categories: TANIA_CATEGORIES,
     works: [],
+    assets: [],
+  },
+  { id: 'tv4', flip: true, card: { before: 'images/tv4/card-before.webp', after: 'images/tv4/card-after.webp' }, name: { vi: 'Ant', en: 'Ant' }, photo: 'images/tv4/card-after.webp', url: '', accent: '#c2417c', color: 0xc2417c, service: 4, cover: 'images/tv4/snake-pink.webp',
+    role: { vi: 'Hoạ sĩ minh hoạ và hoạt hình 2D', en: '2D illustrator and animator' },
+    bio: { vi: 'Mình vẽ minh hoạ, làm hoạt hình 2D từng khung hình và thiết kế poster. Phim ngắn “1800 Seconds More” của mình được chọn chiếu trong chương trình phim ngắn của trường.', en: 'I draw illustrations, animate frame by frame and design posters. My short film “1800 Seconds More” was selected for my university’s short film screening.' },
+    skills: { vi: ['Minh hoạ kỹ thuật số', 'Hoạt hình từng khung hình', 'Poster và dàn trang', 'Chỉnh sửa ảnh'], en: ['Digital illustration', 'Frame-by-frame animation', 'Posters and layout', 'Image editing'] },
+    categories: ANT_CATEGORIES,
+    works: [
+    {
+      cat: 'illustration', title: { vi: 'Rắn và ngôi đền', en: 'Serpents and temple' },
+      text: { vi: 'Hai con rắn khổng lồ uốn quanh ngôi đền giữa biển mây. Có ba bản màu.', en: 'Two giant serpents coil around a temple in a sea of clouds. Three colourways.' },
+      views: [
+        { label: { vi: 'Ba bản màu', en: 'Three colourways' }, images: [pic('images/tv4/snake-pink.webp', 'Rắn và ngôi đền, bản hồng xanh', 'Serpents and temple, pink and blue'), pic('images/tv4/snake-orange.webp', 'Rắn và ngôi đền, bản cam tím', 'Serpents and temple, orange and violet'), pic('images/tv4/snake-gray.webp', 'Rắn và ngôi đền, bản đen trắng', 'Serpents and temple, greyscale')] },
+      ],
+    },
+    {
+      cat: 'illustration', title: { vi: 'Khu chợ', en: 'The market' },
+      text: { vi: 'Tranh khung cảnh khu chợ, có bản màu và bản đen trắng.', en: 'A market scene, in colour and greyscale.' },
+      views: [
+        { label: { vi: 'Đen trắng và màu', en: 'Greyscale and colour' }, images: [pic('images/tv4/market-color.webp', 'Khu chợ, bản màu', 'The market, colour'), pic('images/tv4/market-gray.webp', 'Khu chợ, bản đen trắng', 'The market, greyscale')] },
+      ],
+    },
+    {
+      cat: 'illustration', title: { vi: 'Câu cá và quán rượu', en: 'Fishing and the bar' },
+      text: { vi: 'Hai bức tranh đời thường: câu cá bên sông và trò chuyện ở quầy rượu.', en: 'Two everyday scenes: fishing by the river and two people at a bar.' },
+      views: [
+        { label: { vi: 'Tranh', en: 'Artwork' }, images: [pic('images/tv4/fishing.webp', 'Người câu cá bên sông', 'Fishing by the river'), pic('images/tv4/bar.webp', 'Hai người ở quầy rượu', 'Two people at the bar')] },
+      ],
+    },
+    {
+      cat: 'animation', title: { vi: 'Lớn rồi còn khóc nhè', en: 'Lớn rồi còn khóc nhè' },
+      video: { src: 'videos/lon-roi-con-khoc-nhe.mp4', poster: 'images/tv4/video-poster.webp' },
+      text: { vi: 'Phim hoạt hình 1 phút. Minh hoạ: Ant.', en: 'A one-minute animated film. Illustration: Ant.' },
+      views: [],
+    },
+    {
+      cat: 'animation', title: { vi: 'Hoạt hình 2D', en: '2D animation' },
+      text: { vi: 'Sáu khung hình trích từ phần hoạt hình 2D.', en: 'Six frames from the 2D animation work.' },
+      views: [
+        { label: { vi: 'Khung hình', en: 'Frames' }, images: [pic('images/tv4/anim-1.webp', 'Khung hình hoạt hình 1', 'Animation frame 1'), pic('images/tv4/anim-2.webp', 'Khung hình hoạt hình 2', 'Animation frame 2'), pic('images/tv4/anim-3.webp', 'Khung hình hoạt hình 3', 'Animation frame 3'), pic('images/tv4/anim-4.webp', 'Khung hình hoạt hình 4', 'Animation frame 4'), pic('images/tv4/anim-5.webp', 'Khung hình hoạt hình 5', 'Animation frame 5'), pic('images/tv4/anim-6.webp', 'Khung hình hoạt hình 6', 'Animation frame 6')] },
+      ],
+    },
+    {
+      cat: 'poster', title: { vi: 'Poster sản phẩm', en: 'Product posters' },
+      text: { vi: 'Poster cho tai nghe, kem chống nắng và trà xanh.', en: 'Posters for earbuds, sunscreen and green tea.' },
+      views: [
+        { label: { vi: 'Poster', en: 'Posters' }, images: [pic('images/tv4/poster-earbuds.webp', 'Poster tai nghe Sound X1', 'Sound X1 earbuds poster'), pic('images/tv4/poster-sunscreen.webp', 'Poster kem chống nắng', 'Sunscreen poster'), pic('images/tv4/poster-tea.webp', 'Poster trà xanh', 'Green tea poster')] },
+      ],
+    },
+    ],
     assets: [],
   },
 ];
@@ -232,13 +287,13 @@ export const faq = [
 export const ui = {
   vi: {
     siteTitle: 'Hồ sơ năng lực', processTitle: 'Làm việc cùng chúng mình', processText: 'Bạn duyệt từng bước, biết rõ sản phẩm đang đến đâu và không phải đoán kết quả cuối.', processNote: '2 vòng sửa miễn phí mỗi giai đoạn · Thanh toán theo từng mốc', here: 'Bạn đang ở đây', staticModel: 'Model tĩnh', riggedModel: 'Rigged - Animated', trust1: 'Uy tín', trust2: 'Bảo mật tuyệt đối', trust3: 'Giá cả phải chăng', trust4: 'Luôn có khuyến mãi', toTop: 'Lên đầu trang', required: 'Vui lòng điền ô này.', badEmail: 'Vui lòng nhập đúng địa chỉ email.',
-    nav: ['Giới thiệu', 'Dịch vụ', 'Dự án', 'Hành trình', 'Studio', 'Trò chơi', 'Khách hàng', 'Hỏi đáp', 'Liên hệ'],
+    nav: ['Giới thiệu', 'Dịch vụ', 'Dự án', 'Studio', 'Trò chơi', 'Khách hàng', 'Hỏi đáp', 'Liên hệ'],
     menu: 'Danh mục', servicesTitle: 'Dịch vụ', servicesText: 'Những việc nhóm nhận và tệp bạn sẽ được bàn giao.', reviewsTitle: 'Khách hàng của studio', reviewsText: 'Những người đã làm việc cùng nhóm, kèm minh chứng và đánh giá.', proofTitle: 'Minh chứng', quotesTitle: 'Khách đánh giá', slotNote: 'Các thẻ có nhãn Mẫu là nội dung minh hoạ, không phải khách hàng hay đánh giá thật.', sampleTag: 'Mẫu', source: 'Xem đánh giá gốc', faqTitle: 'Câu hỏi thường gặp',
     rNav: 'Roblox', rOpen: 'Xem hành trình Roblox', rBack: 'Về trang chính', rTitle: 'Hành trình làm trò chơi Roblox', rLead: 'Cuộn để đi qua từng chặng cùng nhóm.', rSample: 'Các mốc đang là nội dung mẫu.', rGamesTitle: 'Trò chơi của nhóm', play: 'Chơi trên Roblox', gamesTitle: 'Trò chơi của nhóm', gamesText: 'Những trò chơi Roblox nhóm đã phát triển.', gamesEmpty: 'Danh sách trò chơi sẽ sớm được cập nhật.',
     fxLabel: 'Kéo hoặc cuộn để xem lại', catEmpty: 'Sẽ sớm cập nhật', dragBox: 'Kéo để xoay · bấm vào khung rồi lăn chuột để phóng to',
     booting: 'Đang tải mô hình và ảnh…', skip: 'Vào luôn',
     promoLine: 'Đang nhận dự án: thiết kế UI/UX, mô hình 3D, môi trường, thiết kế và làm trò chơi Roblox', promoCta: 'Liên hệ nhóm mình', promoClose: 'Đóng quảng cáo',
-    teamTitle: 'Studio của chúng mình', teamText: 'Bấm vào từng người để xem hồ sơ riêng.',
+    teamTitle: 'Studio của chúng mình', teamText: 'Bấm vào từng người để xem hồ sơ riêng.', clickMe: 'Bấm vào mình nhé!', viewPortfolio: 'Xem portfolio →',
     fName: 'Tên của bạn', fEmail: 'Email', fService: 'Bạn cần gì', fMessage: 'Mô tả dự án', send: 'Gửi',
     services: ['Thiết kế UI/UX', 'Mô hình và môi trường 3D', 'Thiết kế trò chơi', 'Trò chơi hoặc bản đồ Roblox', 'Tranh 2D', 'Trang web', 'Việc khác'],
     opening: 'Thư đã được soạn sẵn. Hãy bấm Gửi trong Gmail để hoàn tất. Chưa thấy mở?', viaGmail: 'Mở Gmail', viaApp: 'Dùng ứng dụng thư khác',
@@ -257,13 +312,13 @@ export const ui = {
   },
   en: {
     siteTitle: 'Portfolio', processTitle: 'How we work with you', processText: 'You approve every step, so you always know where your project stands and what you’re getting.', processNote: '2 free revision rounds per stage · Pay by milestone', here: 'You are here', staticModel: 'Static model', riggedModel: 'Rigged - Animated', trust1: 'Trusted', trust2: 'Total confidentiality', trust3: 'Affordable prices', trust4: 'Always a deal on', toTop: 'Back to top', required: 'Please fill in this field.', badEmail: 'Please enter a valid email address.',
-    nav: ['About', 'Services', 'Work', 'Journey', 'My Studio', 'Our games', 'Clients', 'FAQ', 'Contact'],
+    nav: ['About', 'Services', 'Work', 'My Studio', 'Our games', 'Clients', 'FAQ', 'Contact'],
     menu: 'Menu', servicesTitle: 'Services', servicesText: 'What we take on and the files you receive.', reviewsTitle: 'Our clients', reviewsText: 'People we have worked with, with proof and reviews.', proofTitle: 'Proof of work', quotesTitle: 'Client reviews', slotNote: 'Cards marked Sample are illustrations, not real clients or reviews.', sampleTag: 'Sample', source: 'See the original review', faqTitle: 'Common questions',
     rNav: 'Roblox', rOpen: 'See our Roblox journey', rBack: 'Back to home', rTitle: 'Our Roblox game journey', rLead: 'Scroll to move through each stage with the team.', rSample: 'Milestones are sample content.', rGamesTitle: 'Our games', play: 'Play on Roblox', gamesTitle: 'Our games', gamesText: 'Roblox games our team has developed.', gamesEmpty: 'Our games will be listed here soon.',
     fxLabel: 'Drag or scroll to replay', catEmpty: 'Coming soon', dragBox: 'Drag to rotate · click, then scroll to zoom',
     booting: 'Loading models and images…', skip: 'Enter now',
     promoLine: 'Open for projects: UI/UX design, 3D models, environments, game design and Roblox games', promoCta: 'Contact our team', promoClose: 'Close banner',
-    teamTitle: 'My Studio', teamText: 'Select a person to see their own portfolio.',
+    teamTitle: 'My Studio', teamText: 'Select a person to see their own portfolio.', clickMe: 'Click me!', viewPortfolio: 'View portfolio →',
     fName: 'Your name', fEmail: 'Email', fService: 'What you need', fMessage: 'About your project', send: 'Send',
     services: ['UI/UX design', '3D models and environments', 'Game design', 'Roblox game or map', '2D art', 'Website', 'Something else'],
     opening: 'Your email is ready. Press Send in Gmail to finish. Nothing opened?', viaGmail: 'Open Gmail', viaApp: 'Use another mail app',

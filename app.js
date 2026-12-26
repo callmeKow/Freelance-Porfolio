@@ -7,7 +7,7 @@ import { playIntro } from './intro.js';
 import { gadgetSets, gadgetPreview } from './gadgets.js';
 import { makeReveal } from './fx.js';
 import { icons } from './icons.js';
-import { profile, models, projects, process as steps, skills, journey, team, games, services, clients, proofs, reviews, showClientSlots, samples, faq, ui, hireSteps } from './content.js';
+import { profile, models, projects, process as steps, skills, team, games, services, clients, proofs, reviews, showClientSlots, samples, faq, ui, hireSteps } from './content.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, text, parent) => { const n = document.createElement(tag); if (text) n.textContent = text; parent?.append(n); return n; };
@@ -17,9 +17,12 @@ let lang = store.get() === 'vi' ? 'vi' : 'en'; // mặc định tiếng Anh, nh�
 let mode = 'color';
 let current = null; // dự án đang mở
 let hovered = null;
+let picked = null; // thành viên đang được rê chuột vào
+const bubble = document.querySelector('#bubble');
+const bubbleAt = { v: null };
 
 // ================= chữ =================
-const ids = ['about', 'services', 'work', 'journey', 'team', 'games', 'reviews', 'faq', 'contact'];
+const ids = ['about', 'services', 'work', 'team', 'games', 'reviews', 'faq', 'contact'];
 // roadmap quy trình: mỗi bước một chặng, hiện dần khi cuộn tới
 const stepIcons = [
   'M4 5h16v11H10l-5 4v-4H4zM8 10.5h.01M12 10.5h.01M16 10.5h.01',
@@ -37,7 +40,7 @@ const roadWatch = new IntersectionObserver(([e]) => {
 function roadmap() {
   const list = $('#roadmap');
   list.innerHTML = hireSteps.map((x, i) => `<li style="--i:${i}"${i ? '' : ' class="here" aria-current="step"'}><span class="node"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${stepIcons[i % stepIcons.length]}"/></svg></span>
-    <div class="card">${i ? '' : `<svg class="bang" viewBox="0 0 64 60" aria-hidden="true"><path d="M9 5h17l-5 31H11zM11 44h11v11H11z" transform="rotate(8 17 30)"/><path d="M40 8h18L44 37l-10-4zM31 41l11 4-4 11-11-4z"/></svg><svg class="boom" viewBox="0 0 60 60" aria-hidden="true"><path d="M50 10L4 2l30 24L2 34l32 4-18 20 30-18 4 18 6-26z"/></svg><em>${ui[lang].here}</em>`}<small>0${i + 1}</small><h3>${x.name[lang]}</h3><p>${x.text[lang]}</p></div></li>`).join('');
+    <div class="card">${i ? '' : `<svg class="bang" viewBox="0 0 64 60" aria-hidden="true"><path d="M9 5h17l-5 31H11zM11 44h11v11H11z" transform="rotate(8 17 30)"/><path d="M40 8h18L44 37l-10-4zM31 41l11 4-4 11-11-4z"/></svg><svg class="boom" viewBox="0 0 60 60" aria-hidden="true"><path d="M50 10L4 2l30 24L2 34l32 4-18 20 30-18 4 18 6-26z"/></svg><em>${ui[lang].here}</em>`}<small>0${i + 1}</small><h3>${x.name[lang]}</h3><p>${x.text[lang]}</p></div>${i ? '' : `<a class="go" href="#contact" aria-label="${x.name[lang]}"></a>`}</li>`).join('');
   list.classList.toggle('seen', roadSeen);
   if (!roadSeen) roadWatch.observe(list);
 }
@@ -147,17 +150,27 @@ function render() {
     b.onpointerleave = b.onblur = () => { hovered = null; };
     return li;
   }));
-  $('#timeline').replaceChildren(...journey.map((j) => { const li = el('li'); el('time', j.time, li); el('h3', j.h[lang], li); el('p', j.p[lang], li); return li; }));
+  // thẻ thành viên: ảnh dựng khối xám, rê chuột thì lên màu và nhân vật 3D tương ứng chào
   $('#members').replaceChildren(...team.map((m) => {
     const li = el('li'), name = m.name[lang];
-    const face = el(m.photo ? 'img' : 'span', m.photo ? '' : name.trim().split(' ').pop()[0], li);
-    if (m.photo) { face.src = m.photo; face.alt = name; }
+    li.style.setProperty('--accent', m.accent);
+    const shot = el('figure', '', li);
+    shot.className = m.card ? 'shot' : 'shot mono'; // chưa có ảnh trước/sau thì dùng ảnh bìa chuyển từ xám sang màu
+    for (const [kind, src] of m.card ? [['before', m.card.before], ['after', m.card.after]] : [['after', m.cover || m.photo]]) {
+      const img = el('img', '', shot);
+      img.src = src; img.alt = ''; img.className = kind;
+    }
     const d = el('div', '', li);
     const link = el('a', name, el('h3', '', d));
     link.href = '#' + m.id;
-    el('b', m.role[lang], d); el('p', m.bio[lang], d);
+    el('b', m.role[lang], d); el('span', t.viewPortfolio, d);
+    li.onpointerenter = () => { picked = m.id; };
+    li.onpointerleave = () => { picked = null; };
+    link.onfocus = () => { picked = m.id; };
+    link.onblur = () => { picked = null; };
     return li;
   }));
+  bubble.textContent = t.clickMe;
   const chosen = $('#fService').selectedIndex;
   $('#fService').replaceChildren(...t.services.map((x) => el('option', x)));
   $('#fService').selectedIndex = Math.max(chosen, 0);
@@ -221,7 +234,10 @@ const booted = new Promise((open) => {
   const modelFiles = [models.avatar, ...models.team, ...Object.values(models.projects), ...models.assets, ...team.flatMap((m) => m.assets.map((a) => a.file))];
   const imageFiles = [...projects.flatMap((p) => p.shots), ...team.flatMap((m) => [m.photo, m.cover, ...m.works.flatMap((w) => w.views.flatMap((v) => v.images.map((i) => i.file)))]), ...games.map((g) => g.image), ...clients.map((c) => c.logo), ...proofs.map((p) => p.image), ...reviews.map((r) => r.photo)];
   const image = (src) => new Promise((done, fail) => { const i = new Image(); i.onload = done; i.onerror = fail; i.src = src; });
-  const jobs = [...[...new Set(modelFiles.filter(Boolean))].map((u) => () => fetchModel(u)), ...[...new Set(imageFiles.filter(Boolean))].map((u) => () => image(u))];
+  // giải mã model rất nặng nên đợi intro xong; trong lúc đó chỉ tải file về trước
+  const files = [...new Set(modelFiles.filter(Boolean))];
+  const downloads = new Map(files.map((u) => [u, fetch(u).then((r) => r.blob()).catch(() => null)]));
+  const jobs = [...files.map((u) => () => introDone.then(() => downloads.get(u)).then(() => fetchModel(u))), ...[...new Set(imageFiles.filter(Boolean))].map((u) => () => image(u))];
   const close = () => { $('#boot').classList.add('done'); introDone.then(open); };
   let finished = 0;
   if (!jobs.length) return close();
@@ -241,7 +257,7 @@ catch (e) { console.warn('Thiết bị không hỗ trợ WebGL', e); $('#modes')
 const pointer = { x: 0, y: 0 };
 addEventListener('pointermove', (e) => { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; });
 
-let hero, plinth, mixer, actions = {}, orbit = [], stations = {}, path = [], crew = [];
+let hero, plinth, mixer, actions = {}, orbit = [], stations = {}, crew = [];
 let gadgets, reveal, motes, assembled = 1;
 const applyMode = () => { if (!main) return; setMode(main.scene, mode); setMode(view.scene, mode); };
 
@@ -288,12 +304,6 @@ if (main) {
   gadgets.rotation.y = Math.PI / 2;
   scene.add(gadgets);
 
-  // bậc thang hành trình, phía sau
-  for (let i = 0; i < 6; i++) {
-    const s = box(0.9, 0.25 + i * 0.28, 0.9, i % 2 ? 0x2b47f5 : 0xffffff, -2.6 + i * 1.02, (0.25 + i * 0.28) / 2, -7, scene, 0.08);
-    path.push(s);
-  }
-
   // 3 nhân vật của team
   [0xff7a59, 0x2b47f5, 0x3fbf8f].forEach((color, n) => {
     const m = makeModel(models.team[n], () => placeholders.avatar(color), 2.6, applyMode);
@@ -305,6 +315,22 @@ if (main) {
 
   // bấm trực tiếp vào vật thể trong cảnh
   const ray = new THREE.Raycaster(), p2 = new THREE.Vector2();
+  // rê chuột thẳng vào nhân vật cũng có phản ứng như rê vào thẻ
+  let onModel = false;
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch' || e.target.closest('.copy,.bar,.modes,.promo,.plain,.to-top')) {
+      if (onModel) { onModel = false; document.body.style.cursor = ''; if (!e.target.closest('#members li')) picked = null; }
+      return;
+    }
+    p2.set((e.clientX / innerWidth) * 2 - 1, -((e.clientY - offset) / $('#stage').clientHeight) * 2 + 1);
+    ray.setFromCamera(p2, main.camera);
+    const hit = !current && ray.intersectObjects(crew.filter((o) => o.visible), true)[0];
+    let o = hit?.object;
+    while (o && !o.userData.id) o = o.parent;
+    if (o) picked = o.userData.id; else if (onModel) picked = null;
+    onModel = !!o;
+    document.body.style.cursor = o ? 'pointer' : '';
+  });
   addEventListener('click', (e) => {
     if (current || e.target.closest('.copy,.bar,.modes,.promo,.plain,.to-top')) return;
     p2.set((e.clientX / innerWidth) * 2 - 1, -((e.clientY - offset) / $('#stage').clientHeight) * 2 + 1);
@@ -328,7 +354,6 @@ const shots = [
   { pos: [1.2, 2.5, 8], look: [0, 1.55, 0], shift: 0.22 },
   { pos: [-5.6, 3.6, 6.6], look: [0, 1.6, 0], shift: -0.23 },
   { pos: [6.2, 5, 0.3], look: [-6.3, 0.9, 0], shift: 0.2, far: 2.1 },
-  { pos: [0.6, 4.2, 3.6], look: [0, 1.1, -7], shift: -0.22 },
   { pos: [9, 3, 9.5], look: [9, 1.4, 0], shift: 0.23, far: 1.85 },
   { pos: [0, 2.2, 7.5], look: [0, 1.6, 0], shift: -0.22 },
 ];
@@ -344,7 +369,9 @@ function readScroll() {
   // mục đang xem (kể cả các mục nền đặc) và trạng thái thanh trên cùng
   const current_ = [...document.querySelectorAll('.scene, .plain:not([hidden])')].filter((s) => s.offsetTop <= mid).pop() || sections[0];
   const active = current_.id;
-  $('#modes').classList.toggle('away', current_.classList.contains('plain'));
+  const inTeam = active === 'team' && innerWidth < 860; // điện thoại: nhường chỗ cho thẻ thành viên
+  document.body.classList.toggle('in-team', inTeam);
+  $('#modes').classList.toggle('away', inTeam || current_.classList.contains('plain'));
   $('.bar').classList.toggle('solid-bar', scrollY > 24);
   followPlain();
 }
@@ -411,11 +438,36 @@ function updateMain(dt, time) {
   // mỗi cảnh chỉ giữ vật thể của mình để không che chữ
   const near = (from, to) => THREE.MathUtils.clamp(Math.min(progress - from, to - progress) / 0.35 + 1, 0, 1);
   const show = (o, w) => { o.visible = w > 0.01; o.scale.setScalar(Math.max(w, 0.001)); };
-  const stage = Math.max(near(-1, 1.15), near(4.85, 9));
+  const stage = Math.max(near(-1, 1.15), near(3.85, 9));
   show(plinth, stage);
   if (!intro) show(hero, stage);
-  const work = near(1.85, 2.15), road = near(2.85, 3.15), crewW = near(3.85, 4.15);
-  crew.forEach((m, n) => { show(m, crewW); m.position.y = Math.max(0, Math.sin(t * 2 + n * 2)) * 0.12; });
+  const work = near(1.85, 2.15), crewW = near(2.85, 3.15);
+  const chosenOne = crewW > 0.9 ? crew.find((m) => m.userData.id === picked) : null;
+  const ease = still ? 1 : 1 - Math.exp(-dt * 9);
+  crew.forEach((m, n) => {
+    show(m, crewW);
+    const on = m === chosenOne, u = m.userData;
+    u.lift = (u.lift ?? 0) + ((on ? 1 : 0) - (u.lift ?? 0)) * ease; // bước lên
+    u.fade = (u.fade ?? 1) + ((chosenOne && !on ? 0.25 : 1) - (u.fade ?? 1)) * ease; // hai người còn lại mờ đi
+    m.position.z = (n === 1 ? 0.5 : 0) + u.lift * 1.1;
+    m.position.y = still ? 0 : Math.max(0, Math.sin(t * 2 + n * 2)) * 0.12 * (1 - u.lift);
+    if (u.arms) u.arms[1].rotation.z = 0.08 + u.lift * (2.47 + (still ? 0 : Math.sin(t * 8) * 0.3)); // vẫy tay
+    m.traverse((o) => {
+      if (!o.isMesh) return;
+      for (const mat of [o.userData.color ?? o.material].flat()) {
+        if (!mat.transparent) { mat.transparent = true; mat.needsUpdate = true; }
+        mat.opacity = u.fade;
+      }
+    });
+  });
+  bubble.hidden = !chosenOne;
+  if (chosenOne) {
+    bubbleAt.v ??= new THREE.Vector3();
+    bubbleAt.v.copy(chosenOne.position).y += 2.85;
+    bubbleAt.v.project(camera);
+    bubble.style.left = `${((bubbleAt.v.x + 1) / 2) * w}px`;
+    bubble.style.top = `${((1 - bubbleAt.v.y) / 2) * h + offset}px`;
+  }
   const about = THREE.MathUtils.clamp(1 - Math.abs(progress - 1), 0, 1);
   orbit.forEach((it, n) => {
     const a = it.a + t * 0.25, r = 2.1 + (1 - about) * 1.6;
@@ -448,14 +500,9 @@ function updateMain(dt, time) {
     }
     motes.rotation.y = Math.sin(t * 0.12) * 0.35;
   }
-  path.forEach((s, n) => {
-    s.visible = road > 0.01;
-    s.scale.y = Math.max(0.001, THREE.MathUtils.clamp(road * 1.5 - n * 0.09, 0, 1));
-    s.position.y = ((0.25 + n * 0.28) * s.scale.y) / 2;
-  });
 
   mixer?.update(still ? 0 : dt);
-  const waving = progress > 4.6;
+  const waving = progress > 3.6;
   if (actions.wave && actions.idle) {
     const [on, off] = waving ? [actions.wave, actions.idle] : [actions.idle, actions.wave];
     if (!on.isRunning()) { off.fadeOut(0.3); on.reset().fadeIn(0.3).play(); }
@@ -551,6 +598,7 @@ function route() {
   const opening = !current;
   const member = isMember(item);
   current = item;
+  picked = null; bubble.hidden = true;
   const panel = member ? $('#profile') : $('#detail');
   $('#detail').hidden = member;
   $('#profile').hidden = !member;
@@ -626,6 +674,7 @@ if (main) {
       viewMixer?.update(still ? 0 : dt);
       view.renderer.render(view.scene, view.camera);
     } else if (!current && !covered) updateMain(dt, time);
+    if (covered || isRobloxOpen()) bubble.hidden = true;
   });
 }
 
@@ -640,5 +689,4 @@ if (window.gsap && !still) {
     gsap.from(hero.scale, { x: 0, y: 0, z: 0, duration: 1.2, delay: 0.2, ease: 'elastic.out(1, 0.6)', onComplete: () => { intro = false; } });
   }
   });
-  gsap.fromTo('#timeline', { '--grow': 0 }, { '--grow': 1, ease: 'none', scrollTrigger: { trigger: '#journey', start: 'top 70%', end: 'center center', scrub: true } });
 }
