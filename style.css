@@ -106,8 +106,7 @@ dialog img{display:block;max-width:100%;max-height:78vh;margin-top:.8rem}
 .bar.solid-bar{background:rgba(238,240,244,.92);backdrop-filter:blur(10px);padding-block:.6rem}
 #menu{display:none}
 .plain{position:relative;background:var(--paper);pointer-events:auto;padding:calc(var(--banner) + 5rem) clamp(1rem,6vw,6rem) 5rem}
-.wrap{max-width:72rem;margin:0 auto}
-.wrap.narrow{max-width:46rem}
+.wrap{max-width:none;margin:0} /* mọi mục nền đặc bám cùng lề với Selected work */
 .wrap>p{color:var(--soft)}
 #serviceList{list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:0 3rem;margin-top:2rem}
 #serviceList>li{border-top:2px solid var(--ink);padding:1.4rem 0 2rem}
@@ -261,9 +260,6 @@ body.no-promo{--banner:0rem}
 /* mục Dịch vụ cao theo nội dung để không chừa khoảng trống trước phần Dự án (desktop) */
 @media (min-width:861px){#services{min-height:0;padding-bottom:1rem}#work{align-items:flex-start}}
 
-/* màn rộng: form Liên hệ lùi vào giữa để gần nhân vật */
-@media (min-width:861px){#contact{padding-right:max(6vw,calc((100% - 68rem)/2))}}
-
 /* hạn chế sao chép: tắt kéo ảnh và nhấn giữ để lưu */
 img,canvas{-webkit-user-drag:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media print{body{display:none}}
@@ -337,9 +333,9 @@ img,canvas{-webkit-user-drag:none;-webkit-user-select:none;user-select:none;-web
 /* bước chưa tới: xanh nhạt; bước cuối: xanh lá (hoàn tất) */
 .road li:not(.here) .node{background:#8c9cf8;box-shadow:0 0 0 7px rgba(140,156,248,.18)}
 .road li:not(:last-child)::after{background:#a9b5fa}
-.road li:last-child .node{background:#2fae7d;box-shadow:0 0 0 7px rgba(47,174,125,.2)}
-.road li:last-child .card{border-color:#2fae7d}
-.road li:last-child small{color:#1f8a61}
+.road li:nth-child(7) .node{background:#2fae7d;box-shadow:0 0 0 7px rgba(47,174,125,.2)}
+.road li:nth-child(7) .card{border-color:#2fae7d}
+.road li:nth-child(7) small{color:#1f8a61}
 .road .here .card{position:relative;border:5px solid #ffc53d}
 /* bóng sáng vẽ sẵn một lần, chỉ đổi độ mờ nên không phải vẽ lại từng khung hình */
 .road .here .card::before{content:"";position:absolute;inset:-5px;border-radius:18px;pointer-events:none;box-shadow:0 0 0 7px rgba(255,197,61,.3),0 0 30px 10px rgba(255,197,61,.75);opacity:.3;will-change:opacity;animation:glow 2.8s ease-in-out infinite}
@@ -366,7 +362,26 @@ img,canvas{-webkit-user-drag:none;-webkit-user-select:none;user-select:none;-web
 }
 .road-end{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:center;text-align:center}
 .road-end p{margin:0;font-weight:700}
-@media(max-width:1100px){
+/* màn vừa: mỗi hàng 4 bước, nối đuôi kiểu rắn (hàng 1 trái → phải, hàng 2 phải → trái) */
+@media(min-width:601px) and (max-width:1100px){
+  .road{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:2.5rem}
+  .road li:nth-child(5){grid-area:2/4}
+  .road li:nth-child(6){grid-area:2/3}
+  .road li:nth-child(7){grid-area:2/2}
+  /* bước 4: đoạn nối đi xuống hàng dưới */
+  .road li:nth-child(4)::after{top:100%;left:calc(50% - 2px);width:4px;height:2.5rem;transform-origin:top}
+  /* hàng 2: đoạn nối đi sang trái */
+  .road li:nth-child(5)::after,.road li:nth-child(6)::after{left:auto;right:calc(50% + 2.2rem);transform-origin:right}
+}
+.road li:nth-child(7)::after,.road li.road-cta{display:none}
+@media(min-width:601px) and (max-width:1100px){
+  .road li.road-cta{display:flex;grid-area:2/1;padding-top:5rem} /* 5rem = biểu tượng + khoảng cách, để thẻ thẳng hàng */
+  .road .road-cta .card{justify-content:center;align-items:center;gap:.8rem;border:2px dashed var(--blue)}
+  .road .road-cta p{font-weight:700;color:var(--ink)}
+  .road-cta .btn{padding:.6rem 1rem}
+  .road+.road-end{display:none} /* nội dung đã nằm trong thẻ thứ 8 */
+}
+@media(max-width:600px){
   .road{grid-template-columns:minmax(0,1fr)}
   .road .card{text-align:left}
   .road .card em{align-self:flex-start}
@@ -382,11 +397,12 @@ img,canvas{-webkit-user-drag:none;-webkit-user-select:none;user-select:none;-web
 .mbox .fx input{width:11rem;accent-color:var(--blue)}
 
 /* intro khi vào web */
-#intro{position:fixed;inset:0;z-index:40;overflow:hidden;background:var(--paper);transition:opacity .7s,transform .7s}
+#intro{position:fixed;inset:0;z-index:40;overflow:hidden;background:var(--paper);transition:opacity .45s,transform .45s}
 #intro.out{opacity:0;transform:scale(1.04);pointer-events:none}
 #intro canvas{position:absolute;inset:0;width:100%;height:100%}
 .intro-run,.intro-name{white-space:nowrap;text-transform:uppercase;font-family:'Fredoka',ui-rounded,system-ui,sans-serif;line-height:1}
 .intro-run span,.intro-name span{display:inline-block}
+.intro-run,.intro-run span,.intro-name span{will-change:transform}
 .intro-run{position:absolute;left:0;top:50%;font-weight:500;font-size:clamp(4rem,15vw,14rem);color:#8496f7;transform:translate(100vw,-50%)}
 .intro-name{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:clamp(2.2rem,8vw,7rem);color:#6c80ee;pointer-events:none}
 .intro-name span{visibility:hidden;transform-origin:50% 85%}
@@ -550,3 +566,14 @@ dialog.stage::backdrop{background:rgba(238,240,244,.72)}
 @media(max-width:640px){.disc{height:48%}.page.intro.cd h4{font-size:.9rem}.page.intro.cd p{font-size:.7rem}}
 @media(prefers-reduced-motion:reduce){.disc{animation:none}}
 @keyframes disc{to{transform:rotate(360deg)}}
+
+/* khung nội dung chung cho landing page: cách đều 2 bên, thẳng hàng từ header xuống hết các mục */
+:root{--wide:86.5rem;--pad-x:clamp(1rem,5vw,2rem);--edge:max(var(--pad-x),calc((100% - var(--wide))/2))}
+.bar,.scene,.plain{padding-inline:var(--edge)}
+.wrap{max-width:var(--wide);margin-inline:auto}
+#nav{right:var(--edge)}
+.to-top{right:clamp(1rem,2vw,1.75rem)}
+@media (min-width:861px){
+  :root{--pad-x:clamp(1.25rem,8vw,8rem)}
+  .modes{right:var(--edge)}
+}

@@ -6,6 +6,7 @@ import { renderMember, tickMember } from './member.js';
 import { playIntro } from './intro.js';
 import { gadgetSets, gadgetPreview } from './gadgets.js';
 import { makeReveal } from './fx.js';
+import { artist } from './artists.js';
 import { icons } from './icons.js';
 import { profile, models, projects, process as steps, skills, team, games, services, clients, proofs, reviews, showClientSlots, samples, faq, ui, hireSteps } from './content.js';
 
@@ -40,7 +41,9 @@ const roadWatch = new IntersectionObserver(([e]) => {
 function roadmap() {
   const list = $('#roadmap');
   list.innerHTML = hireSteps.map((x, i) => `<li style="--i:${i}"${i ? '' : ' class="here" aria-current="step"'}><span class="node"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${stepIcons[i % stepIcons.length]}"/></svg></span>
-    <div class="card">${i ? '' : `<svg class="bang" viewBox="0 0 64 60" aria-hidden="true"><path d="M9 5h17l-5 31H11zM11 44h11v11H11z" transform="rotate(8 17 30)"/><path d="M40 8h18L44 37l-10-4zM31 41l11 4-4 11-11-4z"/></svg><svg class="boom" viewBox="0 0 60 60" aria-hidden="true"><path d="M50 10L4 2l30 24L2 34l32 4-18 20 30-18 4 18 6-26z"/></svg><em>${ui[lang].here}</em>`}<small>0${i + 1}</small><h3>${x.name[lang]}</h3><p>${x.text[lang]}</p></div>${i ? '' : `<a class="go" href="#contact" aria-label="${x.name[lang]}"></a>`}</li>`).join('');
+    <div class="card">${i ? '' : `<svg class="bang" viewBox="0 0 64 60" aria-hidden="true"><path d="M9 5h17l-5 31H11zM11 44h11v11H11z" transform="rotate(8 17 30)"/><path d="M40 8h18L44 37l-10-4zM31 41l11 4-4 11-11-4z"/></svg><svg class="boom" viewBox="0 0 60 60" aria-hidden="true"><path d="M50 10L4 2l30 24L2 34l32 4-18 20 30-18 4 18 6-26z"/></svg><em>${ui[lang].here}</em>`}<small>0${i + 1}</small><h3>${x.name[lang]}</h3><p>${x.text[lang]}</p></div>${i ? '' : `<a class="go" href="#contact" aria-label="${x.name[lang]}"></a>`}</li>`).join('')
+    // ô thứ 8: chỉ hiện ở bố cục 4 cột để lấp kín hàng dưới
+    + `<li class="road-cta" style="--i:${hireSteps.length}"><div class="card"><p>${ui[lang].processNote}</p><a class="btn solid" href="#contact">${ui[lang].hire}</a></div></li>`;
   list.classList.toggle('seen', roadSeen);
   if (!roadSeen) roadWatch.observe(list);
 }
@@ -304,10 +307,10 @@ if (main) {
   gadgets.rotation.y = Math.PI / 2;
   scene.add(gadgets);
 
-  // 3 nhân vật của team
-  [0xff7a59, 0x2b47f5, 0x3fbf8f].forEach((color, n) => {
-    const m = makeModel(models.team[n], () => placeholders.avatar(color), 2.6, applyMode);
-    m.position.set(9 + (n - 1) * 1.5, 0, n === 1 ? 0.5 : 0);
+  // nhân vật của cả team, mỗi người một phong cách (xem artists.js)
+  team.forEach((member, n) => {
+    const m = makeModel(models.team[n], () => artist(member.id, member.color), 2.6, applyMode);
+    m.position.set(9 + (n - (team.length - 1) / 2) * 1.4, 0, n % 2 ? 0.35 : 0);
     m.userData.id = team[n].id;
     crew.push(m);
     scene.add(m);
@@ -421,8 +424,8 @@ function updateMain(dt, time) {
   if (narrow) va.sub(tl).multiplyScalar(THREE.MathUtils.lerp(A.far || 1.45, B.far || 1.45, f)).add(tl);
   if (!still && !narrow) { va.x += pointer.x * 0.35; va.y -= pointer.y * 0.2; }
   pos.lerp(va, k); look.lerp(tl, k);
-  // cảnh Liên hệ: nhân vật đứng cạnh form, không bám theo mép màn hình rộng
-  const near6 = -THREE.MathUtils.clamp(0.5 - ($('#contact .copy').getBoundingClientRect().left - innerHeight * 0.45) / innerWidth, 0, 0.22);
+  // cảnh Liên hệ: nhân vật đứng giữa khung nội dung bên trái và cột form, để 2 bên đều nhau
+  const near6 = -THREE.MathUtils.clamp($('#contact .copy').getBoundingClientRect().width / (innerWidth * 2), 0, 0.22);
   const sx = (s) => (s === shots.at(-1) ? near6 : s.shift);
   shift += (THREE.MathUtils.lerp(sx(A), sx(B), f) - shift) * k;
   camera.position.copy(pos);
@@ -449,7 +452,7 @@ function updateMain(dt, time) {
     const on = m === chosenOne, u = m.userData;
     u.lift = (u.lift ?? 0) + ((on ? 1 : 0) - (u.lift ?? 0)) * ease; // bước lên
     u.fade = (u.fade ?? 1) + ((chosenOne && !on ? 0.25 : 1) - (u.fade ?? 1)) * ease; // hai người còn lại mờ đi
-    m.position.z = (n === 1 ? 0.5 : 0) + u.lift * 1.1;
+    m.position.z = (n % 2 ? 0.35 : 0) + u.lift * 1.1;
     m.position.y = still ? 0 : Math.max(0, Math.sin(t * 2 + n * 2)) * 0.12 * (1 - u.lift);
     if (u.arms) u.arms[1].rotation.z = 0.08 + u.lift * (2.47 + (still ? 0 : Math.sin(t * 8) * 0.3)); // vẫy tay
     m.traverse((o) => {
@@ -463,7 +466,7 @@ function updateMain(dt, time) {
   bubble.hidden = !chosenOne;
   if (chosenOne) {
     bubbleAt.v ??= new THREE.Vector3();
-    bubbleAt.v.copy(chosenOne.position).y += 2.85;
+    bubbleAt.v.copy(chosenOne.position).y += 3.4;
     bubbleAt.v.project(camera);
     bubble.style.left = `${((bubbleAt.v.x + 1) / 2) * w}px`;
     bubble.style.top = `${((1 - bubbleAt.v.y) / 2) * h + offset}px`;
@@ -656,6 +659,8 @@ resize();
 route();
 startRoblox();
 applyMode();
+// biên dịch shader của cảnh chính từ trước, tránh khựng lúc intro vừa tắt
+main?.renderer.compile(main.scene, main.camera);
 
 if (main) {
   const clock = new THREE.Clock();

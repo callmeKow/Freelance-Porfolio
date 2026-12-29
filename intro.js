@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 
 const NAME = 'Comm Studio';
+const SPEED = 2.55; // tốc độ 2 đoạn đầu (logo tan bụi, chữ lớn chạy ngang): số càng lớn càng nhanh, 1 = như cũ
+const NAME_AT = 4.6; // từ mốc này (tên chạy vào và nhảy) phát ở tốc độ bình thường
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const ramp = (t, a, b) => clamp((t - a) / (b - a));
 const out = (x) => 1 - (1 - x) ** 3;
@@ -12,7 +14,7 @@ function logo(plane) {
   const mat = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0.02, clippingPlanes: [plane] });
   // chữ C là một ống tròn uốn cong, hai đầu chụp nửa cầu nên bo mịn, không có cạnh
   const blue = mat(0x8496f7);
-  const c = new THREE.Mesh(new THREE.TorusGeometry(mid, thick, 24, 72, Math.PI * 2 - a * 2), blue);
+  const c = new THREE.Mesh(new THREE.TorusGeometry(mid, thick, 16, 48, Math.PI * 2 - a * 2), blue);
   c.rotation.z = a;
   g.add(c);
   for (const q of [a, -a]) {
@@ -55,7 +57,7 @@ function sample(group, count) {
 
 function stage3d(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  const ratio = Math.min(devicePixelRatio, 1.5);
+  const ratio = Math.min(devicePixelRatio, 1);
   renderer.setPixelRatio(ratio);
   renderer.localClippingEnabled = true;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
@@ -65,7 +67,7 @@ function stage3d(canvas) {
   const plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 10), mark = logo(plane);
   scene.add(mark);
 
-  const count = innerWidth < 700 ? 5000 : 11000;
+  const count = innerWidth < 700 ? 2500 : 5500;
   const from = sample(mark, count);
   // bụi gom thành vài đám loang lổ, trải rộng theo bề ngang màn hình
   const half = 8 * Math.tan(THREE.MathUtils.degToRad(18)) * (innerWidth / innerHeight);
@@ -103,7 +105,7 @@ function stage3d(canvas) {
         if (uTime < aStart) p.z = 20.0; // chưa tới lượt thì giấu sau camera
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = 0.038 * uScale / -mv.z;
+        gl_PointSize = 0.048 * uScale / -mv.z;
         vColor = color;
       }`,
     fragmentShader: `
@@ -141,6 +143,7 @@ function stage3d(canvas) {
       uniforms.uTime.value = t;
       uniforms.uFit.value = fit;
       uniforms.uOpacity.value = 0.95 - ramp(t, 4.6, 5.8) * 0.6; // bụi nhạt dần để tên nổi lên
+      mark.visible = t < 3.1; // logo đã bị quét hết thì khỏi vẽ
       renderer.render(scene, camera);
     },
     dispose() {
@@ -180,14 +183,15 @@ export function playIntro() {
       if (leaving) return;
       leaving = true;
       root.classList.add('out');
-      done();
-      setTimeout(() => { cancelAnimationFrame(frame); gl?.dispose(); root.remove(); removeEventListener('keydown', esc); removeEventListener('resize', measure); }, 800);
+      cancelAnimationFrame(frame); // dừng intro ngay để nhường máy cho trang chính
+      // done() gọi sau khi mờ xong: việc giải mã model nặng không làm giật hiệu ứng chuyển cảnh
+      setTimeout(() => { gl?.dispose(); root.remove(); removeEventListener('keydown', esc); removeEventListener('resize', measure); done(); }, 500);
     };
     const esc = (e) => { if (e.key === 'Escape') leave(); };
     skip.onclick = leave;
     addEventListener('keydown', esc);
     const tick = (now) => {
-      t += Math.min((now - last) / 1000, 0.05); // máy khựng khi đang tải model thì intro chậm lại chứ không nhảy cảnh
+      t += Math.min((now - last) / 1000, 0.066) * (t < NAME_AT ? SPEED : 1); // máy khựng khi đang tải model thì intro chậm lại chứ không nhảy cảnh
       last = now;
       gl?.draw(t);
       // chữ chạy hết màn hình từ phải sang trái, phía sau đám bụi
@@ -207,7 +211,7 @@ export function playIntro() {
         c.style.transform = `translate(${(1 - out(k)) * innerWidth}px, ${y}em) skewX(${(k - 1) * 14}deg) scale(${1 + squash}, ${1 - squash + up * 0.12})`;
       });
       if (t > 8.4) leave();
-      frame = requestAnimationFrame(tick);
+      else frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
   });
