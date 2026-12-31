@@ -8,7 +8,7 @@ import { gadgetSets, gadgetPreview } from './gadgets.js';
 import { makeReveal } from './fx.js';
 import { artist } from './artists.js';
 import { icons } from './icons.js';
-import { profile, models, projects, process as steps, skills, team, games, services, clients, proofs, reviews, showClientSlots, samples, faq, ui, hireSteps } from './content.js';
+import { profile, models, projects, process as steps, skills, team, games, services, clients, proofs, reviews, showClientSlots, samples, faq, ui, hireSteps, toolStack, capabilities, promises } from './content.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, text, parent) => { const n = document.createElement(tag); if (text) n.textContent = text; parent?.append(n); return n; };
@@ -61,6 +61,28 @@ function marquee(list) {
   list.style.setProperty('--time', `${half * 7}s`); // số càng lớn chạy càng chậm
 }
 
+// tệp hồ sơ: bìa có vài tờ ló ra, bấm thì mở xem các minh chứng bên trong
+function folder(f) {
+  const t = ui[lang], b = el('button');
+  b.type = 'button'; b.className = 'folder';
+  const sheets = el('span', '', b); sheets.className = 'sheets'; sheets.setAttribute('aria-hidden', 'true');
+  for (const x of f.items.slice(0, 3)) { const i = el('img', '', sheets); i.src = x.image; i.alt = ''; }
+  const front = el('span', '', b); front.className = 'front';
+  el('b', f.name[lang], front); el('span', f.note[lang], front); el('i', `${t.openFile} · ${f.items.length} ${t.evidence}`, front);
+  b.onclick = () => {
+    $('#fdTitle').textContent = f.name[lang];
+    $('#fdNote').textContent = f.note[lang];
+    $('#fdItems').replaceChildren(...f.items.map((x) => { const n = el('figure'); n.append(picture(x.image, x.caption[lang])); el('figcaption', x.caption[lang], n); return n; }));
+    $('#fdClose').textContent = t.closeFile;
+    $('#folder').showModal();
+    $('#folder').scrollTop = 0;
+  };
+  return b;
+}
+$('#fdClose').onclick = () => $('#folder').close();
+$('#folder').onclose = () => { if (!$('#folder').open) $('#fdItems').replaceChildren(); }; // đóng thì phim dừng hẳn
+$('#folder').onclick = (e) => { if (e.target === $('#folder')) $('#folder').close(); };
+
 // khách hàng, minh chứng, đánh giá: chỉ hiện dữ liệu thật, phần trống là ô chờ (tắt bằng showClientSlots)
 function renderClients() {
   const t = ui[lang];
@@ -71,7 +93,7 @@ function renderClients() {
     el('span', [c.work?.[lang], c.year].filter(Boolean).join(', '), li);
     return li;
   });
-  const shots = proofs.map((p) => { const f = el('figure'); f.append(picture(p.image, p.caption[lang])); el('figcaption', p.caption[lang], f); return f; });
+  const shots = proofs.map(folder);
   const quotes = reviews.map((r) => {
     const li = el('li');
     if (r.stars) stars(r.stars, li);
@@ -139,6 +161,9 @@ function render() {
     const list = el('ul', '', li); x.get[lang].forEach((g) => el('li', g, list));
     return li;
   }));
+  $('#toolList').replaceChildren(...toolStack.map((x) => el('li', x)));
+  $('#capList').replaceChildren(...capabilities.map((c) => { const d = el('div'); el('dt', c.name[lang], d); el('dd', c.text[lang], d); return d; }));
+  $('#whyList').replaceChildren(...promises.map((x) => el('li', x[lang])));
   renderClients();
   const opened = [...$('#faqList').children].map((d) => d.open);
   $('#faqList').replaceChildren(...faq.map((f, i) => { const d = el('details'); el('summary', f.q[lang], d); el('p', f.a[lang], d); d.open = !!opened[i]; return d; }));
@@ -235,7 +260,7 @@ if (window.claude?.hot?.ready) window.claude.hot.ready(restore); else restore(wi
 const introDone = playIntro();
 const booted = new Promise((open) => {
   const modelFiles = [models.avatar, ...models.team, ...Object.values(models.projects), ...models.assets, ...team.flatMap((m) => m.assets.map((a) => a.file))];
-  const imageFiles = [...projects.flatMap((p) => p.shots), ...team.flatMap((m) => [m.photo, m.cover, ...m.works.flatMap((w) => w.views.flatMap((v) => v.images.map((i) => i.file)))]), ...games.map((g) => g.image), ...clients.map((c) => c.logo), ...proofs.map((p) => p.image), ...reviews.map((r) => r.photo)];
+  const imageFiles = [...projects.flatMap((p) => p.shots), ...team.flatMap((m) => [m.photo, m.cover, ...m.works.flatMap((w) => w.views.flatMap((v) => v.images.map((i) => i.file)))]), ...games.map((g) => g.image), ...clients.map((c) => c.logo), ...proofs.flatMap((f) => f.items.map((x) => x.image)), ...reviews.map((r) => r.photo)];
   const image = (src) => new Promise((done, fail) => { const i = new Image(); i.onload = done; i.onerror = fail; i.src = src; });
   // giải mã model rất nặng nên đợi intro xong; trong lúc đó chỉ tải file về trước
   const files = [...new Set(modelFiles.filter(Boolean))];
@@ -589,6 +614,7 @@ const fillDetail = (x) => (isMember(x) ? renderMember(x, lang, { picture, still 
 function route() {
   const item = [...projects, ...team].find((x) => '#' + x.id === location.hash) || null;
   if ($('#zoom').open) $('#zoom').close();
+  if ($('#folder').open) $('#folder').close();
   if (!item) {
     if (current) {
       current = null; $('#detail').hidden = true; $('#profile').hidden = true;

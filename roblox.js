@@ -24,7 +24,7 @@ export function renderRoblox(lang) {
       const li = el('li');
       if (g.image) { const i = el('img', '', li); i.src = g.image; i.alt = g.name[lang]; }
       el('h3', g.name[lang], li); el('p', g.text[lang], li);
-      if (g.url) { const a = el('a', t.play, li); a.href = g.url; a.target = '_blank'; a.rel = 'noopener'; }
+      if (g.url) { const a = el('a', t.play, li); a.className = 'play'; a.href = g.url; a.target = '_blank'; a.rel = 'noopener'; }
       return li;
     });
     if (!items.length) { const li = el('li', t.gamesEmpty); li.className = 'empty'; items.push(li); }

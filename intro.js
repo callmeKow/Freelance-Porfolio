@@ -8,67 +8,47 @@ const clamp = (x) => Math.min(1, Math.max(0, x));
 const ramp = (t, a, b) => clamp((t - a) / (b - a));
 const out = (x) => 1 - (1 - x) ** 3;
 
-// logo: chữ C dày và ba chấm "đang trò chuyện", chấm cuối ló ra khỏi miệng chữ C
-function logo(plane) {
-  const g = new THREE.Group(), a = Math.PI * 0.23, mid = 0.915, thick = 0.245;
-  const mat = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0.02, clippingPlanes: [plane] });
-  // chữ C là một ống tròn uốn cong, hai đầu chụp nửa cầu nên bo mịn, không có cạnh
-  const blue = mat(0x8496f7);
-  const c = new THREE.Mesh(new THREE.TorusGeometry(mid, thick, 16, 48, Math.PI * 2 - a * 2), blue);
-  c.rotation.z = a;
-  g.add(c);
-  for (const q of [a, -a]) {
-    const end = new THREE.Mesh(new THREE.SphereGeometry(thick, 24, 16), blue);
-    end.position.set(Math.cos(q) * mid, Math.sin(q) * mid, 0);
-    g.add(end);
-  }
-  [0xffa48d, 0xffd576, 0x7fd6b2].forEach((color, i) => {
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.19, 24, 16), mat(color));
-    dot.position.x = -0.22 + i * 0.52;
-    g.add(dot);
-  });
+// logo là ảnh nền trong suốt, dán lên một tấm phẳng
+const SIZE = 2.9; // cạnh của logo trong cảnh
+function logo(plane, img) {
+  const map = new THREE.Texture(img);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  map.needsUpdate = true;
+  const mark = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE), new THREE.MeshBasicMaterial({ map, transparent: true, clippingPlanes: [plane] }));
+  const g = new THREE.Group();
+  g.add(mark);
   return g;
 }
 
-// rải hạt trên bề mặt logo, tam giác càng lớn càng nhiều hạt
-function sample(group, count) {
-  group.updateMatrixWorld(true);
-  const tris = [], tri = new THREE.Triangle();
-  let total = 0;
-  for (const m of group.children) {
-    const pos = m.geometry.attributes.position, idx = m.geometry.index, n = idx ? idx.count : pos.count;
-    const v = (i) => new THREE.Vector3().fromBufferAttribute(pos, idx ? idx.getX(i) : i).applyMatrix4(m.matrixWorld);
-    for (let i = 0; i + 2 < n; i += 3) {
-      const p = [v(i), v(i + 1), v(i + 2)];
-      total += tri.set(...p).getArea();
-      tris.push([total, p]);
-    }
-  }
+// rải hạt trên phần có hình của logo, mỗi hạt lấy đúng màu tại chỗ đó
+function sample(img, count) {
+  const n = 256, c = document.createElement('canvas');
+  c.width = c.height = n;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, n, n);
+  const data = ctx.getImageData(0, 0, n, n).data, solid = [];
+  for (let i = 0; i < n * n; i++) if (data[i * 4 + 3] > 200) solid.push(i);
   return Array.from({ length: count }, () => {
-    const r = Math.random() * total;
-    let lo = 0, hi = tris.length - 1;
-    while (lo < hi) { const m = (lo + hi) >> 1; if (tris[m][0] < r) lo = m + 1; else hi = m; }
-    const [a, b, c] = tris[lo][1];
-    let u = Math.random(), w = Math.random();
-    if (u + w > 1) { u = 1 - u; w = 1 - w; }
-    return a.clone().addScaledVector(b.clone().sub(a), u).addScaledVector(c.clone().sub(a), w);
+    const i = solid[Math.floor(Math.random() * solid.length)];
+    const x = (((i % n) + Math.random()) / n - 0.5) * SIZE, y = (0.5 - (Math.floor(i / n) + Math.random()) / n) * SIZE;
+    const color = new THREE.Color().setRGB(data[i * 4] / 255, data[i * 4 + 1] / 255, data[i * 4 + 2] / 255, THREE.SRGBColorSpace);
+    return { at: new THREE.Vector3(x, y, 0.02), color };
   });
 }
 
-function stage3d(canvas) {
+function stage3d(canvas, img) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   const ratio = Math.min(devicePixelRatio, 1);
   renderer.setPixelRatio(ratio);
   renderer.localClippingEnabled = true;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
   camera.position.z = 8;
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8890b0, 2.2));
-  const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(3, 4, 6); scene.add(sun);
-  const plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 10), mark = logo(plane);
+  const plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 10), mark = logo(plane, img);
   scene.add(mark);
 
   const count = innerWidth < 700 ? 2500 : 5500;
-  const from = sample(mark, count);
+  const dots = sample(img, count), from = dots.map((d) => d.at);
   // bụi gom thành vài đám loang lổ, trải rộng theo bề ngang màn hình
   const half = 8 * Math.tan(THREE.MathUtils.degToRad(18)) * (innerWidth / innerHeight);
   const clumps = [[-0.62, 0.9], [-0.25, 0.25], [0.12, -0.15], [0.66, 0.85], [0.6, -0.8], [-0.4, -0.9]];
@@ -79,12 +59,11 @@ function stage3d(canvas) {
   });
   const late = from.map(() => Math.random() * 0.25);
   const geo = new THREE.BufferGeometry(), pos = new Float32Array(count * 3), end = new Float32Array(count * 3), begin = new Float32Array(count), col = new Float32Array(count * 3);
-  const tones = [0xffffff, 0xd5ddf2, 0xbccaee, 0xa3b3f2, 0x8496f7].map((c) => new THREE.Color(c));
-  for (let i = 0; i < count; i++) tones[Math.floor(Math.random() ** 1.6 * tones.length)].toArray(col, i * 3);
+  dots.forEach((d, i) => d.color.toArray(col, i * 3));
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   // đường bay của hạt được tính trên card đồ hoạ: dữ liệu chỉ gửi một lần, mỗi khung hình chỉ đổi thời gian
-  from.forEach((a, i) => { a.toArray(pos, i * 3); to[i].toArray(end, i * 3); begin[i] = 1.7 + ((a.x + 1.7) / 3.4) * 1.3 + late[i] * 0.3; });
+  from.forEach((a, i) => { a.toArray(pos, i * 3); to[i].toArray(end, i * 3); begin[i] = 1.7 + clamp((a.x + 1.7) / 3.4) * 1.3 + late[i] * 0.3; });
   geo.setAttribute('aTo', new THREE.BufferAttribute(end, 3));
   geo.setAttribute('aStart', new THREE.BufferAttribute(begin, 1));
   const uniforms = { uTime: { value: 0 }, uFit: { value: 1 }, uScale: { value: 1 }, uOpacity: { value: 0.95 } };
@@ -136,7 +115,7 @@ function stage3d(canvas) {
       const fit = Math.min(1, camera.aspect * 1.1); // màn hình dọc thì thu logo lại
       const grow = ramp(t, 0, 0.9), pop = 1 + 2.4 * (grow - 1) ** 3 + 1.4 * (grow - 1) ** 2;
       mark.scale.setScalar(Math.max(0.001, pop) * fit);
-      mark.rotation.y = (1 - out(ramp(t, 0, 1.6))) * -2.2;
+      mark.rotation.y = (1 - out(ramp(t, 0, 1.6))) * -1.3; // tấm phẳng: xoay quá 90 độ sẽ thấy mặt sau
       const sweep = -1.7 + ramp(t, 1.7, 3.0) * 3.4; // vạch quét từ trái sang phải: logo mất dần, hạt bay ra
       plane.constant = t < 1.7 ? 10 : -sweep * fit;
       dust.visible = t >= 1.7;
@@ -148,7 +127,7 @@ function stage3d(canvas) {
     },
     dispose() {
       removeEventListener('resize', resize);
-      scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+      scene.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
       renderer.dispose(); renderer.forceContextLoss();
     },
   };
@@ -175,7 +154,6 @@ export function playIntro() {
 
   return new Promise((done) => {
     let gl = null, t = still ? 7.4 : 0, last = performance.now(), leaving = false, frame = 0;
-    if (!still) try { gl = stage3d(canvas); } catch (e) { console.warn('Intro không dùng được WebGL', e); }
     let runWidth = 0; // đo một lần, không đo lại ở mỗi khung hình
     const measure = () => { runWidth = 0; };
     addEventListener('resize', measure);
@@ -213,6 +191,11 @@ export function playIntro() {
       if (t > 8.4) leave();
       else frame = requestAnimationFrame(tick);
     };
-    frame = requestAnimationFrame(tick);
+    // đợi ảnh logo tải xong mới bắt đầu, để hiệu ứng không chạy mất đoạn đầu
+    const start = () => { if (!leaving) { last = performance.now(); frame = requestAnimationFrame(tick); } };
+    const img = new Image();
+    img.src = 'images/logo.webp';
+    if (still) start();
+    else img.decode().then(() => { if (!leaving) gl = stage3d(canvas, img); }).catch((e) => console.warn('Intro không hiện được logo', e)).finally(start);
   });
 }

@@ -81,7 +81,7 @@ export const team = [
     works: [],
     assets: [],
   },
-  { id: 'tv4', flip: true, card: { before: 'images/tv4/card-before.webp', after: 'images/tv4/card-after.webp' }, name: { vi: 'Ant', en: 'Ant' }, photo: 'images/tv4/card-after.webp', url: '', accent: '#c2417c', color: 0xc2417c, service: 4, cover: 'images/tv4/snake-pink.webp',
+  { id: 'tv4', collage: true, card: { before: 'images/tv4/card-before.webp', after: 'images/tv4/card-after.webp' }, name: { vi: 'Ant', en: 'Ant' }, photo: 'images/tv4/card-after.webp', url: '', accent: '#c2417c', color: 0xc2417c, service: 4, cover: 'images/tv4/snake-pink.webp',
     role: { vi: 'Hoạ sĩ minh hoạ và hoạt hình 2D', en: '2D illustrator and animator' },
     bio: { vi: 'Mình vẽ minh hoạ, làm hoạt hình 2D từng khung hình và thiết kế poster. Phim ngắn “1800 Seconds More” của mình được chọn chiếu trong chương trình phim ngắn của trường.', en: 'I draw illustrations, animate frame by frame and design posters. My short film “1800 Seconds More” was selected for my university’s short film screening.' },
     skills: { vi: ['Minh hoạ kỹ thuật số', 'Hoạt hình từng khung hình', 'Poster và dàn trang', 'Chỉnh sửa ảnh'], en: ['Digital illustration', 'Frame-by-frame animation', 'Posters and layout', 'Image editing'] },
@@ -115,7 +115,7 @@ export const team = [
       views: [],
     },
     {
-      cat: 'animation', title: { vi: 'Hoạt hình 2D', en: '2D animation' },
+      cat: 'animation', title: { vi: 'Hoạt hình 2D', en: '2D animation' }, cover: 'images/tv4/anim-4.webp',
       text: { vi: 'Sáu khung hình trích từ phần hoạt hình 2D.', en: 'Six frames from the 2D animation work.' },
       views: [
         { label: { vi: 'Khung hình', en: 'Frames' }, images: [pic('images/tv4/anim-1.webp', 'Khung hình hoạt hình 1', 'Animation frame 1'), pic('images/tv4/anim-2.webp', 'Khung hình hoạt hình 2', 'Animation frame 2'), pic('images/tv4/anim-3.webp', 'Khung hình hoạt hình 3', 'Animation frame 3'), pic('images/tv4/anim-4.webp', 'Khung hình hoạt hình 4', 'Animation frame 4'), pic('images/tv4/anim-5.webp', 'Khung hình hoạt hình 5', 'Animation frame 5'), pic('images/tv4/anim-6.webp', 'Khung hình hoạt hình 6', 'Animation frame 6')] },
@@ -203,7 +203,14 @@ export const journey = [
 // GAME ĐÃ PHÁT TRIỂN: hiện ở mục "Our games" và cuối trang #roblox. Để rỗng thì hiện "sắp cập nhật".
 // { name: { vi: 'Tên game', en: 'Game name' }, text: { vi: 'Thể loại, vai trò của team', en: 'Genre, our role' },
 //   image: 'images/roblox/game-1.jpg', url: 'https://www.roblox.com/games/...' }
-export const games = [];
+export const games = [
+  {
+    name: { vi: 'Anime Master - Guess Anime Character', en: 'Anime Master - Guess Anime Character' },
+    text: { vi: 'Trò chơi đoán nhân vật anime trên Roblox', en: 'A Roblox game where you guess anime characters' },
+    image: 'images/roblox/anime-master.webp',
+    url: 'https://www.roblox.com/games/131559985938017/Anime-Master-Guess-Anime-Character#!/about',
+  },
+];
 
 // Trang hành trình Roblox của team (#roblox). Thêm hoặc bớt mốc thì bệ 3D tự thay đổi theo.
 export const roblox = {
@@ -225,15 +232,41 @@ export const services = [
   { name: { vi: 'Trang web', en: 'Websites' }, text: { vi: 'Thiết kế và dựng trang web.', en: 'Website design and build.' }, get: { vi: ['Bản thiết kế', 'Mã nguồn', 'Hướng dẫn sử dụng'], en: ['Design mockup', 'Source code', 'User guide'] } },
 ];
 
+// CÔNG CỤ: chỉ giữ những phần mềm team thật sự dùng.
+export const toolStack = ['Blender', 'Maya', 'ZBrush', 'Figma', 'Photoshop', 'Illustrator', 'Unreal Engine', 'Unity', 'Roblox Studio'];
+
+export const capabilities = [
+  { name: { vi: 'Mỹ thuật và mô hình 3D', en: '3D art and modelling' },
+    text: { vi: 'Dựng low-poly và high-poly, cảnh isometric, nhân vật, đạo cụ, môi trường và ảnh dựng CGI.', en: 'Low and high-poly modelling, isometric scenes, characters, props, environments and CGI renders.' } },
+  { name: { vi: 'Mỹ thuật 2D và giao diện', en: '2D art and UI' },
+    text: { vi: 'Giao diện game, minh hoạ vector, concept art, tài nguyên game, storyboard và biểu tượng.', en: 'Game UI/UX, vector illustration, concept art, game assets, storyboards and icons.' } },
+];
+
+// Cam kết: phải khớp với phần câu hỏi thường gặp (faq).
+export const promises = [
+  { vi: 'Sản phẩm và tệp gốc thuộc về bạn', en: 'You own the finished work and source files' },
+  { vi: '2 vòng sửa miễn phí mỗi giai đoạn', en: '2 free revision rounds at each stage' },
+  { vi: 'Chỉ đạo mỹ thuật rõ ràng, lưới model gọn', en: 'Clear art direction and clean mesh topology' },
+  { vi: 'Thống nhất lịch trước khi làm, bảo mật theo thoả thuận', en: 'Schedule agreed up front, confidentiality on request' },
+];
+
 // MỤC KHÁCH HÀNG. CHỈ ghi khách thật, minh chứng thật, đánh giá thật và đã được khách đồng ý.
 // showClientSlots: true thì hiện ô trống ở phần chưa có dữ liệu để xem bố cục.
 //                  ĐỔI THÀNH false TRƯỚC KHI GỬI WEB CHO KHÁCH: phần trống sẽ tự ẩn.
-export const showClientSlots = true;
+export const showClientSlots = false;
 // { name: 'Tên khách / studio', logo: 'images/clients/a.png', work: { vi: 'Làm map', en: 'Map building' }, year: '2026', url: '' }
 export const clients = [];
 // Ảnh chụp tin nhắn, email, bàn giao... (che số điện thoại, email, thông tin thanh toán)
 // { image: 'images/clients/proof-1.jpg', caption: { vi: '...', en: '...' } }
-export const proofs = [];
+export const proofs = [
+  // Mỗi mục là một tệp hồ sơ. Thêm ảnh vào `items`, hoặc thêm cả một tệp mới cho khách khác.
+  { name: { vi: 'Làm icon: góp ý và xác nhận', en: 'Icon work: feedback and confirmation' },
+    note: { vi: 'Trao đổi với khách trước khi làm, 12/2026.', en: 'Talking details through with the client before making it, 12/2026.' },
+    items: [{ image: 'images/proofs/chat-feedback.webp', caption: { vi: 'Góp ý và xác nhận chi tiết trước khi làm icon', en: 'Sharing feedback and confirming details before making the icon' } }] },
+  { name: { vi: 'Khách duyệt sản phẩm', en: 'Client approval' },
+    note: { vi: 'Khách hài lòng và nhờ làm tiếp, 12/2026.', en: 'The client is happy and asks for more, 12/2026.' },
+    items: [{ image: 'images/proofs/chat-approve.webp', caption: { vi: 'Khách duyệt sản phẩm và nhờ làm tiếp thumbnail', en: 'The client approves the work and asks for a thumbnail next' } }] },
+];
 // { quote: { vi: '...', en: '...' }, name: 'Tên khách', role: 'Chức danh, công ty', stars: 5, photo: '', url: 'link đánh giá gốc' }
 // stars: chỉ ghi nếu khách thật sự chấm điểm.
 export const reviews = [];
@@ -286,10 +319,10 @@ export const faq = [
 
 export const ui = {
   vi: {
-    siteTitle: 'Hồ sơ năng lực', processTitle: 'Làm việc cùng chúng mình', processText: 'Bạn duyệt từng bước, biết rõ sản phẩm đang đến đâu và không phải đoán kết quả cuối.', processNote: '2 vòng sửa miễn phí mỗi giai đoạn · Thanh toán theo từng mốc', here: 'Bạn đang ở đây', staticModel: 'Model tĩnh', riggedModel: 'Rigged - Animated', trust1: 'Uy tín', trust2: 'Bảo mật tuyệt đối', trust3: 'Giá cả phải chăng', trust4: 'Luôn có khuyến mãi', toTop: 'Lên đầu trang', required: 'Vui lòng điền ô này.', badEmail: 'Vui lòng nhập đúng địa chỉ email.',
+    siteTitle: 'Hồ sơ năng lực', processTitle: 'Làm việc cùng chúng mình', processText: 'Bạn duyệt từng bước, biết rõ sản phẩm đang đến đâu và không phải đoán kết quả cuối.', processNote: '2 vòng sửa miễn phí mỗi giai đoạn · Thanh toán theo từng mốc', here: 'Bạn đang ở đây', toolsTitle: 'Công cụ', capsTitle: 'Năng lực 3D và 2D', whyTitle: 'Vì sao khách tin chúng mình', staticModel: 'Model tĩnh', riggedModel: 'Rigged - Animated', trust1: 'Uy tín', trust2: 'Bảo mật tuyệt đối', trust3: 'Giá cả phải chăng', trust4: 'Luôn có khuyến mãi', toTop: 'Lên đầu trang', required: 'Vui lòng điền ô này.', badEmail: 'Vui lòng nhập đúng địa chỉ email.',
     nav: ['Giới thiệu', 'Dịch vụ', 'Dự án', 'Studio', 'Trò chơi', 'Khách hàng', 'Hỏi đáp', 'Liên hệ'],
-    menu: 'Danh mục', servicesTitle: 'Dịch vụ', servicesText: 'Những việc nhóm nhận và tệp bạn sẽ được bàn giao.', reviewsTitle: 'Khách hàng của studio', reviewsText: 'Những người đã làm việc cùng nhóm, kèm minh chứng và đánh giá.', proofTitle: 'Minh chứng', quotesTitle: 'Khách đánh giá', slotNote: 'Các thẻ có nhãn Mẫu là nội dung minh hoạ, không phải khách hàng hay đánh giá thật.', sampleTag: 'Mẫu', source: 'Xem đánh giá gốc', faqTitle: 'Câu hỏi thường gặp',
-    rNav: 'Roblox', rOpen: 'Xem hành trình Roblox', rBack: 'Về trang chính', rTitle: 'Hành trình làm trò chơi Roblox', rLead: 'Cuộn để đi qua từng chặng cùng nhóm.', rSample: 'Các mốc đang là nội dung mẫu.', rGamesTitle: 'Trò chơi của nhóm', play: 'Chơi trên Roblox', gamesTitle: 'Trò chơi của nhóm', gamesText: 'Những trò chơi Roblox nhóm đã phát triển.', gamesEmpty: 'Danh sách trò chơi sẽ sớm được cập nhật.',
+    menu: 'Danh mục', servicesTitle: 'Dịch vụ', servicesText: 'Những việc nhóm nhận và tệp bạn sẽ được bàn giao.', reviewsTitle: 'Khách hàng của studio', reviewsText: 'Trò chuyện thật trong lúc làm việc với khách. Tên khách và sản phẩm được làm mờ.', evidence: 'minh chứng', openFile: 'Mở hồ sơ', closeFile: 'Đóng hồ sơ', q1: 'Chuyên nghiệp', q2: 'Tư vấn tận tình', q3: 'Làm việc hợp tác', q4: 'Năng suất', proofTitle: 'Minh chứng', quotesTitle: 'Khách đánh giá', slotNote: 'Các thẻ có nhãn Mẫu là nội dung minh hoạ, không phải khách hàng hay đánh giá thật.', sampleTag: 'Mẫu', source: 'Xem đánh giá gốc', faqTitle: 'Câu hỏi thường gặp',
+    rNav: 'Roblox', rOpen: 'Xem hành trình Roblox', rBack: 'Về trang chính', rTitle: 'Hành trình làm trò chơi Roblox', rLead: 'Cuộn để đi qua từng chặng cùng nhóm.', rSample: 'Các mốc đang là nội dung mẫu.', rGamesTitle: 'Trò chơi của nhóm', play: 'Chơi ngay', gamesTitle: 'Trò chơi của nhóm', gamesText: 'Những trò chơi Roblox nhóm đã phát triển.', gamesEmpty: 'Danh sách trò chơi sẽ sớm được cập nhật.',
     fxLabel: 'Kéo hoặc cuộn để xem lại', catEmpty: 'Sẽ sớm cập nhật', dragBox: 'Kéo để xoay · bấm vào khung rồi lăn chuột để phóng to',
     booting: 'Đang tải mô hình và ảnh…', skip: 'Vào luôn',
     promoLine: 'Đang nhận dự án: thiết kế UI/UX, mô hình 3D, môi trường, thiết kế và làm trò chơi Roblox', promoCta: 'Liên hệ nhóm mình', promoClose: 'Đóng quảng cáo',
@@ -311,10 +344,10 @@ export const ui = {
     assets3d: 'Mô hình 3D', art2d: 'Ảnh 2D', profile: 'Trang cá nhân', nextMember: 'Thành viên tiếp theo', loading: 'Đang tải mô hình…', loadFail: 'Không tải được mô hình. Kiểm tra lại đường dẫn tệp.', closeImage: 'Đóng ảnh', coverSlot: 'Ảnh bìa của thành viên', featWork: 'Tác phẩm tiêu biểu', hireMe: 'Liên hệ mình', ctaTitle: 'Bạn cần một sản phẩm như thế này?',
   },
   en: {
-    siteTitle: 'Portfolio', processTitle: 'How we work with you', processText: 'You approve every step, so you always know where your project stands and what you’re getting.', processNote: '2 free revision rounds per stage · Pay by milestone', here: 'You are here', staticModel: 'Static model', riggedModel: 'Rigged - Animated', trust1: 'Trusted', trust2: 'Total confidentiality', trust3: 'Affordable prices', trust4: 'Always a deal on', toTop: 'Back to top', required: 'Please fill in this field.', badEmail: 'Please enter a valid email address.',
+    siteTitle: 'Portfolio', processTitle: 'How we work with you', processText: 'You approve every step, so you always know where your project stands and what you’re getting.', processNote: '2 free revision rounds per stage · Pay by milestone', here: 'You are here', toolsTitle: 'Tool stack', capsTitle: 'Our 3D and 2D capabilities', whyTitle: 'Why clients trust us', staticModel: 'Static model', riggedModel: 'Rigged - Animated', trust1: 'Trusted', trust2: 'Total confidentiality', trust3: 'Affordable prices', trust4: 'Always a deal on', toTop: 'Back to top', required: 'Please fill in this field.', badEmail: 'Please enter a valid email address.',
     nav: ['About', 'Services', 'Work', 'My Studio', 'Our games', 'Clients', 'FAQ', 'Contact'],
-    menu: 'Menu', servicesTitle: 'Services', servicesText: 'What we take on and the files you receive.', reviewsTitle: 'Our clients', reviewsText: 'People we have worked with, with proof and reviews.', proofTitle: 'Proof of work', quotesTitle: 'Client reviews', slotNote: 'Cards marked Sample are illustrations, not real clients or reviews.', sampleTag: 'Sample', source: 'See the original review', faqTitle: 'Common questions',
-    rNav: 'Roblox', rOpen: 'See our Roblox journey', rBack: 'Back to home', rTitle: 'Our Roblox game journey', rLead: 'Scroll to move through each stage with the team.', rSample: 'Milestones are sample content.', rGamesTitle: 'Our games', play: 'Play on Roblox', gamesTitle: 'Our games', gamesText: 'Roblox games our team has developed.', gamesEmpty: 'Our games will be listed here soon.',
+    menu: 'Menu', servicesTitle: 'Services', servicesText: 'What we take on and the files you receive.', reviewsTitle: 'Our clients', reviewsText: 'Real chats from our client work. Client names and artwork are blurred.', evidence: 'evidence', openFile: 'Open file', closeFile: 'Close file', q1: 'Professional', q2: 'Attentive advice', q3: 'Collaborative', q4: 'Productive', proofTitle: 'Proof of work', quotesTitle: 'Client reviews', slotNote: 'Cards marked Sample are illustrations, not real clients or reviews.', sampleTag: 'Sample', source: 'See the original review', faqTitle: 'Common questions',
+    rNav: 'Roblox', rOpen: 'See our Roblox journey', rBack: 'Back to home', rTitle: 'Our Roblox game journey', rLead: 'Scroll to move through each stage with the team.', rSample: 'Milestones are sample content.', rGamesTitle: 'Our games', play: 'Play now', gamesTitle: 'Our games', gamesText: 'Roblox games our team has developed.', gamesEmpty: 'Our games will be listed here soon.',
     fxLabel: 'Drag or scroll to replay', catEmpty: 'Coming soon', dragBox: 'Drag to rotate · click, then scroll to zoom',
     booting: 'Loading models and images…', skip: 'Enter now',
     promoLine: 'Open for projects: UI/UX design, 3D models, environments, game design and Roblox games', promoCta: 'Contact our team', promoClose: 'Close banner',
