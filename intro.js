@@ -1,25 +1,16 @@
 // Intro khi vào web: logo 3D → tan thành hạt bụi → chữ lớn chạy phải sang trái → từng chữ cái chạy vào giữa, ghép thành tên → vào trang chủ.
 import * as THREE from 'three';
+import { logoModel } from './logo3d.js';
 
 const NAME = 'Comm Studio';
 const SPEED = 2.55; // tốc độ 2 đoạn đầu (logo tan bụi, chữ lớn chạy ngang): số càng lớn càng nhanh, 1 = như cũ
-const NAME_AT = 4.6; // từ mốc này (tên chạy vào và nhảy) phát ở tốc độ bình thường
+const SWEEP = 3.2; // mốc logo bắt đầu tan: trước đó là lúc ngắm model quay
+const NAME_AT = 5.8; // từ mốc này (tên chạy vào và nhảy) phát ở tốc độ bình thường
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const ramp = (t, a, b) => clamp((t - a) / (b - a));
 const out = (x) => 1 - (1 - x) ** 3;
 
-// logo là ảnh nền trong suốt, dán lên một tấm phẳng
 const SIZE = 2.9; // cạnh của logo trong cảnh
-function logo(plane, img) {
-  const map = new THREE.Texture(img);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
-  map.needsUpdate = true;
-  const mark = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE), new THREE.MeshBasicMaterial({ map, transparent: true, clippingPlanes: [plane] }));
-  const g = new THREE.Group();
-  g.add(mark);
-  return g;
-}
 
 // rải hạt trên phần có hình của logo, mỗi hạt lấy đúng màu tại chỗ đó
 function sample(img, count) {
@@ -44,8 +35,12 @@ function stage3d(canvas, img) {
   renderer.localClippingEnabled = true;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
   camera.position.z = 8;
-  const plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 10), mark = logo(plane, img);
+  const plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 10), mark = logoModel(SIZE, [plane]);
   scene.add(mark);
+  // ánh sáng cho khối logo: nền sáng đều, một đèn chính chếch trên, một đèn viền hắt từ phải
+  const key = new THREE.DirectionalLight(0xfff4e8, 1.7), rim = new THREE.DirectionalLight(0xc9d2ff, 0.9);
+  key.position.set(-3, 4, 6); rim.position.set(5, 1, 2);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9d96c8, 1.9), key, rim);
 
   const count = innerWidth < 700 ? 2500 : 5500;
   const dots = sample(img, count), from = dots.map((d) => d.at);
@@ -63,7 +58,7 @@ function stage3d(canvas, img) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   // đường bay của hạt được tính trên card đồ hoạ: dữ liệu chỉ gửi một lần, mỗi khung hình chỉ đổi thời gian
-  from.forEach((a, i) => { a.toArray(pos, i * 3); to[i].toArray(end, i * 3); begin[i] = 1.7 + clamp((a.x + 1.7) / 3.4) * 1.3 + late[i] * 0.3; });
+  from.forEach((a, i) => { a.toArray(pos, i * 3); to[i].toArray(end, i * 3); begin[i] = SWEEP + clamp((a.x + 1.7) / 3.4) * 1.3 + late[i] * 0.3; });
   geo.setAttribute('aTo', new THREE.BufferAttribute(end, 3));
   geo.setAttribute('aStart', new THREE.BufferAttribute(begin, 1));
   const uniforms = { uTime: { value: 0 }, uFit: { value: 1 }, uScale: { value: 1 }, uOpacity: { value: 0.95 } };
@@ -79,7 +74,7 @@ function stage3d(canvas, img) {
         float i = float(gl_VertexID);
         vec3 a = vec3(position.xy * uFit, position.z);
         vec3 p = mix(a, aTo, k);
-        p.x += sin(uTime * 1.6 + i) * 0.05 * k - max(0.0, uTime - 3.0) * 0.08;
+        p.x += sin(uTime * 1.6 + i) * 0.05 * k - max(0.0, uTime - 4.5) * 0.08;
         p.y += cos(uTime * 1.3 + i * 0.7) * 0.05 * k;
         if (uTime < aStart) p.z = 20.0; // chưa tới lượt thì giấu sau camera
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -115,14 +110,16 @@ function stage3d(canvas, img) {
       const fit = Math.min(1, camera.aspect * 1.1); // màn hình dọc thì thu logo lại
       const grow = ramp(t, 0, 0.9), pop = 1 + 2.4 * (grow - 1) ** 3 + 1.4 * (grow - 1) ** 2;
       mark.scale.setScalar(Math.max(0.001, pop) * fit);
-      mark.rotation.y = (1 - out(ramp(t, 0, 1.6))) * -1.3; // tấm phẳng: xoay quá 90 độ sẽ thấy mặt sau
-      const sweep = -1.7 + ramp(t, 1.7, 3.0) * 3.4; // vạch quét từ trái sang phải: logo mất dần, hạt bay ra
-      plane.constant = t < 1.7 ? 10 : -sweep * fit;
-      dust.visible = t >= 1.7;
+      // model quay trọn một vòng rồi dừng chính diện, lắc nhẹ để thấy rõ khối
+      mark.rotation.y = (1 - out(ramp(t, 0, 2.4))) * -Math.PI * 2 + Math.sin(t * 2.2) * 0.22 * ramp(t, 1.8, 2.6);
+      mark.rotation.x = (1 - out(ramp(t, 0, 2.4))) * 0.35;
+      const sweep = -1.7 + ramp(t, SWEEP, SWEEP + 1.3) * 3.4; // vạch quét từ trái sang phải: logo mất dần, hạt bay ra
+      plane.constant = t < SWEEP ? 10 : -sweep * fit;
+      dust.visible = t >= SWEEP;
       uniforms.uTime.value = t;
       uniforms.uFit.value = fit;
-      uniforms.uOpacity.value = 0.95 - ramp(t, 4.6, 5.8) * 0.6; // bụi nhạt dần để tên nổi lên
-      mark.visible = t < 3.1; // logo đã bị quét hết thì khỏi vẽ
+      uniforms.uOpacity.value = 0.95 - ramp(t, 5.8, 7.0) * 0.6; // bụi nhạt dần để tên nổi lên
+      mark.visible = t < SWEEP + 1.4; // logo đã bị quét hết thì khỏi vẽ
       renderer.render(scene, camera);
     },
     dispose() {
@@ -153,7 +150,7 @@ export function playIntro() {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   return new Promise((done) => {
-    let gl = null, t = still ? 7.4 : 0, last = performance.now(), leaving = false, frame = 0;
+    let gl = null, t = still ? 8.6 : 0, last = performance.now(), leaving = false, frame = 0;
     let runWidth = 0; // đo một lần, không đo lại ở mỗi khung hình
     const measure = () => { runWidth = 0; };
     addEventListener('resize', measure);
@@ -173,22 +170,22 @@ export function playIntro() {
       last = now;
       gl?.draw(t);
       // chữ chạy hết màn hình từ phải sang trái, phía sau đám bụi
-      const pass = ramp(t, 2.7, 4.7);
+      const pass = ramp(t, 4.0, 5.9);
       run.style.transform = `translate(${innerWidth - pass * (innerWidth + (runWidth ||= run.offsetWidth))}px, -50%)`;
       if (!still) runChars.forEach((c, i) => { c.style.transform = `translateY(${Math.sin(t * 5 - i * 0.6) * 0.07}em)`; });
       // từng chữ cái chạy từ phải vào, nhún nhẹ rồi đứng thành tên ở giữa
       nameChars.forEach((c, i) => {
-        const k = ramp(t, 4.6 + i * 0.07, 5.4 + i * 0.07);
+        const k = ramp(t, NAME_AT + i * 0.07, NAME_AT + 0.8 + i * 0.07);
         c.style.visibility = k > 0 ? 'visible' : 'hidden';
         // vài chữ (C, M, T, O) nhảy lần lượt sau khi cả tên đã vào chỗ: nảy 3 lần, thấp dần
         const n = still ? -1 : [0, 3, 6, 10].indexOf(i);
-        const j = n < 0 ? 0 : ramp(t, 6.2 + n * 0.16, 7.5 + n * 0.16);
+        const j = n < 0 ? 0 : ramp(t, 7.4 + n * 0.16, 8.7 + n * 0.16);
         const wave = Math.abs(Math.sin(j * Math.PI * 3)), up = wave * (1 - j) ** 1.3;
         const squash = j > 0 && j < 1 ? (1 - wave) ** 6 * (1 - j) * 0.22 : 0; // chạm đất thì bẹp nhẹ
         const y = -Math.sin(k * Math.PI) * 0.18 - up * 0.65;
         c.style.transform = `translate(${(1 - out(k)) * innerWidth}px, ${y}em) skewX(${(k - 1) * 14}deg) scale(${1 + squash}, ${1 - squash + up * 0.12})`;
       });
-      if (t > 8.4) leave();
+      if (t > 9.6) leave();
       else frame = requestAnimationFrame(tick);
     };
     // đợi ảnh logo tải xong mới bắt đầu, để hiệu ứng không chạy mất đoạn đầu

@@ -26,7 +26,7 @@ function videoBox(w, lang) {
   box.className = 'mbox video';
   el('h4', w.title[lang], box);
   const v = el('video', '', box);
-  Object.assign(v, { controls: true, playsInline: true, preload: 'none', poster: w.video.poster, src: w.video.src });
+  Object.assign(v, { controls: true, playsInline: true, preload: 'none', poster: w.video.poster, src: w.video.src, loop: !!w.video.loop });
   v.setAttribute('aria-label', w.title[lang]);
   el('p', w.text[lang], box);
   return box;
@@ -71,22 +71,51 @@ function imageBox(w, key, lang, picture) {
 
 // bức cắt dán (thành viên có `collage: true`): các tác phẩm chồng lên nhau, bấm vào thì mở riêng tác phẩm đó
 function collage(works, lang, picture) {
-  const board = el('div'); board.className = 'collage';
-  const hint = lang === 'vi' ? 'Bấm vào một tác phẩm để xem' : 'Click a piece to open it';
+  const board = el('div'); board.className = works.length === 4 ? 'collage four' : 'collage';
+  const hint = lang === 'vi' ? 'Bấm vào tác phẩm để gỡ ghim và xem' : 'Click a piece to unpin and view it';
   const caption = el('p', hint); caption.className = 'collage-cap'; caption.setAttribute('aria-hidden', 'true');
   board.append(...works.map((w) => {
     const b = el('button'); b.type = 'button'; b.className = 'piece';
     const img = el('img', '', b); img.src = w.cover ?? w.video?.poster ?? w.views[0].images[0].file; img.alt = '';
     el('span', (w.video ? '▶ ' : '') + w.title[lang], b);
+    el('i', '', b).className = 'pin'; // cây ghim
     b.onpointerenter = b.onfocus = () => { caption.textContent = w.title[lang]; };
     b.onpointerleave = b.onblur = () => { caption.textContent = hint; };
-    b.onclick = () => openWork(w, lang, picture);
+    // rút ghim ra trước, rồi tranh mới phóng to
+    b.onclick = () => {
+      if (b.classList.contains('unpinned')) return;
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      b.classList.add('unpinned');
+      setTimeout(() => {
+        if (!b.isConnected || $('#profile').hidden || $('#folder').open) return b.classList.remove('unpinned'); // đã rời trang
+        openWork(w, lang, picture, b, calm);
+      }, calm ? 0 : 450);
+    };
     return b;
   }), caption);
   return board;
 }
 
-function openWork(w, lang, picture) {
+function motion(works, id, lang, picture) {
+  const section = el('div'); section.className = 'motion';
+  el('h2', '2D Live & Animation', section);
+  const grid = el('div', '', section);
+  grid.append(...works.map((w) => {
+    if (w.video) {
+      const v = videoBox(w, lang);
+      if (w.row) v.classList.add('row');
+      return v;
+    }
+    const box = el('div');
+    el('h4', w.title[lang], box);
+    box.append(imageBox(w, `${id}/motion`, lang, picture));
+    el('p', w.text[lang], box);
+    return box;
+  }));
+  return section;
+}
+
+function openWork(w, lang, picture, piece, calm) {
   $('#fdTitle').textContent = w.title[lang];
   $('#fdNote').textContent = w.text[lang];
   $('#fdClose').textContent = ui[lang].back;
@@ -94,8 +123,16 @@ function openWork(w, lang, picture) {
     ? [Object.assign(el('video'), { controls: true, playsInline: true, preload: 'none', poster: w.video.poster, src: w.video.src })]
     : w.views.flatMap((v) => v.images).map((x) => { const f = el('figure'); f.append(picture(x.file, x.caption[lang])); el('figcaption', x.caption[lang], f); return f; });
   $('#fdItems').replaceChildren(...items);
-  $('#folder').showModal();
-  $('#folder').scrollTop = 0;
+  const d = $('#folder'), from = piece.getBoundingClientRect();
+  d.classList.add('big');
+  d.showModal();
+  d.scrollTop = 0;
+  // khung xem lớn dần từ đúng chỗ bức tranh đang ghim
+  if (!calm) {
+    const to = d.getBoundingClientRect();
+    d.animate([{ transform: `translate(${from.left + from.width / 2 - to.left - to.width / 2}px,${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${from.width / to.width})`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }
+  d.addEventListener('close', () => { d.classList.remove('big'); piece.classList.remove('unpinned'); }, { once: true }); // đóng lại thì ghim tranh về chỗ cũ
 }
 
 // Một renderer dùng chung cho mọi khung 3D (trình duyệt giới hạn số khung WebGL), rồi chép hình sang canvas của từng khung.
@@ -252,7 +289,12 @@ export function renderMember(m, lang, { picture, still }) {
   cover.classList.toggle('art', m.cover.endsWith('.svg')); // hình vẽ dùng nền sáng
 
   // mỗi danh mục là một phần, mỗi mục con là một khung; riêng kiểu cắt dán thì gộp mọi tác phẩm vào một bức
-  if (m.collage) $('#pList').replaceChildren(collage(m.works, lang, picture));
+  if (m.collage) {
+    // phim và hoạt hình tách khỏi bức cắt dán, đứng thành mục riêng
+    const moving = m.works.filter((w) => w.cat === 'animation');
+    const board = collage(m.works.filter((w) => w.cat !== 'animation'), lang, picture);
+    $('#pList').replaceChildren(board, ...(moving.length ? [motion(moving, m.id, lang, picture)] : []));
+  }
   else $('#pList').replaceChildren(...m.categories.map((c) => {
     const section = el('div');
     section.className = 'group';

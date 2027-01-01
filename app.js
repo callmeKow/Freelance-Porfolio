@@ -7,7 +7,7 @@ import { playIntro } from './intro.js';
 import { gadgetSets, gadgetPreview } from './gadgets.js';
 import { makeReveal } from './fx.js';
 import { artist } from './artists.js';
-import { icons } from './icons.js';
+import { icons, toolIcons } from './icons.js';
 import { profile, models, projects, process as steps, skills, team, games, services, clients, proofs, reviews, showClientSlots, samples, faq, ui, hireSteps, toolStack, capabilities, promises } from './content.js';
 
 const $ = (s) => document.querySelector(s);
@@ -161,7 +161,16 @@ function render() {
     const list = el('ul', '', li); x.get[lang].forEach((g) => el('li', g, list));
     return li;
   }));
-  $('#toolList').replaceChildren(...toolStack.map((x) => el('li', x)));
+  $('#toolList').replaceChildren(...toolStack.map((x) => {
+    const li = el('li', x), icon = toolIcons[x];
+    if (icon) {
+      const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
+      svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+      path.setAttribute('d', icon.path); path.setAttribute('fill', icon.color);
+      svg.append(path); li.prepend(svg);
+    }
+    return li;
+  }));
   $('#capList').replaceChildren(...capabilities.map((c) => { const d = el('div'); el('dt', c.name[lang], d); el('dd', c.text[lang], d); return d; }));
   $('#whyList').replaceChildren(...promises.map((x) => el('li', x[lang])));
   renderClients();
@@ -169,15 +178,6 @@ function render() {
   $('#faqList').replaceChildren(...faq.map((f, i) => { const d = el('details'); el('summary', f.q[lang], d); el('p', f.a[lang], d); d.open = !!opened[i]; return d; }));
 
   $('#skills').replaceChildren(...skills.map((s) => { const d = el('div'); el('dt', s.h[lang], d); el('dd', s.p[lang], d); return d; }));
-  $('#projects').replaceChildren(...projects.map((p) => {
-    const li = el('li'), b = el('button', '', li);
-    b.type = 'button';
-    el('b', p.title[lang], b); el('i', t.open, b); el('span', `${p.kind[lang]}, ${p.year}`, b);
-    b.onclick = () => { location.hash = p.id; };
-    b.onpointerenter = b.onfocus = () => { hovered = p.id; };
-    b.onpointerleave = b.onblur = () => { hovered = null; };
-    return li;
-  }));
   // thẻ thành viên: ảnh dựng khối xám, rê chuột thì lên màu và nhân vật 3D tương ứng chào
   $('#members').replaceChildren(...team.map((m) => {
     const li = el('li'), name = m.name[lang];

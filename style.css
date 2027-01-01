@@ -414,7 +414,7 @@ img,canvas{-webkit-user-drag:none;-webkit-user-select:none;user-select:none;-web
 #members li{display:flex;flex-direction:column;gap:0;padding:0;border:2px solid var(--line);border-radius:18px;overflow:hidden;background:var(--white);transition:transform .3s,box-shadow .3s,border-color .3s}
 #members li:is(:hover,:focus-within){transform:translateY(-10px);border-color:var(--accent);box-shadow:0 18px 36px rgba(21,24,35,.18)}
 #members .shot{position:relative;aspect-ratio:4/5;background:#e2e5ec}
-#members .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .45s,filter .45s,transform .45s}
+#members .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%;transition:opacity .45s,filter .45s,transform .45s}
 #members .shot .before+.after{opacity:0}
 #members .shot.mono img{object-fit:cover;filter:grayscale(1)}
 #members li:is(:hover,:focus-within) .before{opacity:0}
@@ -533,19 +533,19 @@ html:has(#intro:not(.out),#boot:not(.done)){overflow:hidden;scrollbar-gutter:sta
 /* game: màn rộng thì thẻ nằm ngang (ảnh trái, chữ phải); màn nhỏ giữ thẻ dọc */
 @media(min-width:861px){
   #gameList{grid-template-columns:minmax(0,1fr)}
-  #gameList li:has(>img){display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:1fr auto auto auto 1fr;column-gap:2.5rem;padding:1.2rem}
+  #gameList li:has(>img){display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto;column-gap:2.5rem;padding:1.2rem}
   #gameList li:has(>img)>*{grid-column:2;justify-self:start}
   #gameList li>img{grid-column:1;grid-row:1/-1;margin:0}
-  #gameList li:has(>img) h3{grid-row:2;font-size:clamp(1.6rem,2.6vw,2.4rem)}
-  #gameList li:has(>img) p{grid-row:3;font-size:1.05rem;margin-top:.8rem}
-  #gameList li:has(>img) .play{grid-row:4}
+  #gameList li:has(>img) h3{grid-row:1;font-size:clamp(1.6rem,2.6vw,2.4rem)}
+  #gameList li:has(>img) p{grid-row:2;font-size:1.05rem;margin-top:.8rem}
+  #gameList li:has(>img) .play{grid-row:5;margin-bottom:.15em}
+  #gameList li:has(>img) .live{grid-row:3/5;align-self:center}
 }
 /* nút Play now nhấp nháy */
-#gameList a.play,#rGames a.play{display:inline-flex;align-items:center;gap:.55rem;margin-top:1rem;padding:.8rem 1.6rem;border-radius:12px;background:var(--blue);color:var(--white);font-weight:700;text-decoration:none;animation:play-blink 3.5s ease-in-out infinite}
+#gameList a.play,#rGames a.play{display:inline-flex;align-items:center;gap:.55rem;margin-top:1rem;background:#fbca1f;color:#000;font-family:inherit;padding:.6em 1.3em;font-weight:900;font-size:18px;border:3px solid black;border-radius:.4em;box-shadow:.1em .1em #000;text-decoration:none;cursor:pointer}
 #gameList a.play::before,#rGames a.play::before{content:"";border-left:.7rem solid;border-block:.45rem solid transparent}
-#gameList a.play:hover,#rGames a.play:hover{background:var(--ink)}
-@keyframes play-blink{0%{box-shadow:0 0 0 0 rgba(43,71,245,.45);filter:none}20%{filter:brightness(1.15)}40%,100%{box-shadow:0 0 0 10px rgba(43,71,245,0);filter:none}}
-@media(prefers-reduced-motion:reduce){#gameList a.play,#rGames a.play{animation:none}}
+#gameList a.play:hover,#rGames a.play:hover{transform:translate(-.05em,-.05em);box-shadow:.15em .15em #000}
+#gameList a.play:active,#rGames a.play:active{transform:translate(.05em,.05em);box-shadow:.05em .05em #000}
 
 /* công cụ, năng lực và cam kết (trong mục Dịch vụ) */
 .tools-row{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding:1.2rem 0;border-block:1px solid var(--line)}
@@ -599,7 +599,7 @@ html:has(#folder[open]){overflow:hidden;scrollbar-gutter:stable}
 #pList .gallery .pic:only-child img{margin:0}
 
 /* tranh cắt dán: các tác phẩm to nhỏ chồng lên nhau trên nền trắng */
-.collage{position:relative;width:100%;max-width:72rem;aspect-ratio:16/10;margin-top:1rem;background:var(--white);border-radius:6px;container-type:inline-size}
+.collage{position:relative;width:100%;aspect-ratio:16/10;margin-top:1rem;background:var(--white);border-radius:6px;container-type:inline-size}
 .piece{position:absolute;display:block;border:0;padding:0;background:none;cursor:pointer;box-shadow:0 8px 22px rgba(21,24,35,.16);transition:transform .35s,box-shadow .35s}
 .piece img{display:block;width:100%;height:auto}
 .piece>span{display:none}
@@ -619,3 +619,65 @@ html:has(#folder[open]){overflow:hidden;scrollbar-gutter:stable}
   .collage-cap{display:none}
 }
 @media(prefers-reduced-motion:reduce){.piece{transition:none}.piece:hover,.piece:focus-visible{transform:none}}
+
+/* màn rộng: bức cắt dán trải hết chiều ngang, thấp hơn để vừa một màn hình */
+@media(min-width:1200px){
+  .collage{aspect-ratio:2.25/1}
+  .piece:nth-child(1){left:3%;top:13%;width:24%}
+  .piece:nth-child(2){left:23%;top:49%;width:30%}
+  .piece:nth-child(3){left:61%;top:6%;width:34%}
+  .piece:nth-child(4){left:22%;top:5%;width:35%}
+  .piece:nth-child(5){left:66%;top:56%;width:30%}
+  .piece:nth-child(6){left:50%;top:40%;width:19%}
+}
+
+/* cây ghim 3D: núm tròn bóng, cổ ghim và mũi kim đổ bóng lên tranh */
+.pin{--w:6.4rem;--tilt:0deg;--flip:1;position:absolute;z-index:1;left:calc(50% - var(--w)*.295);top:calc(1.3rem - var(--w)*.764);width:var(--w);height:var(--w);pointer-events:none;background:url(images/pins/red.webp) center/contain no-repeat;transform-origin:29.5% 76.4%;transform:scaleX(var(--flip)) rotate(var(--tilt));transition:transform .45s cubic-bezier(.3,-.5,.3,1),opacity .2s .25s;filter:drop-shadow(-3px 7px 4px rgba(21,24,35,.3))}
+.piece:nth-child(4n+2) .pin{background-image:url(images/pins/yellow.webp);--flip:-1;--tilt:-4deg}
+.piece:nth-child(4n+3) .pin{background-image:url(images/pins/green.webp);--tilt:-10deg}
+.piece:nth-child(4n+4) .pin{background-image:url(images/pins/blue.webp);--flip:-1;--tilt:6deg}
+.piece.unpinned .pin{transform:translate(calc(var(--flip)*1.8rem),-2.4rem) scaleX(var(--flip)) rotate(calc(var(--tilt) + 18deg)) scale(1.2);opacity:0}
+#folder.big{width:min(72rem,96vw);max-height:96dvh}
+#folder.big #fdItems img{max-height:76dvh;object-fit:contain}
+@media(max-width:700px){.collage{padding-top:1.5rem}.collage .piece{margin-bottom:1.5rem}.pin{--w:4.4rem}}
+@media(prefers-reduced-motion:reduce){.pin{transition:none}}
+
+/* logo phần mềm trong Tool stack */
+.tools-row li{display:flex;align-items:center;gap:.45rem}
+.tools-row li svg{flex:none;width:1.15rem;height:1.15rem}
+
+/* năng lực và cam kết đứng cạnh cụm mô hình 3D */
+#work .why{grid-template-columns:minmax(0,1fr);gap:1.5rem;margin-top:1.5rem}
+#work .why dl>div:last-child{margin-bottom:0}
+
+/* bức cắt dán bốn tác phẩm */
+@media(min-width:701px){
+  .collage.four .piece:nth-child(1){left:3%;top:13%;width:26%}
+  .collage.four .piece:nth-child(2){left:24%;top:47%;width:37%}
+  .collage.four .piece:nth-child(3){left:52%;top:7%;width:36%}
+  .collage.four .piece:nth-child(4){left:76%;top:41%;width:20%}
+}
+/* mục 2D Live & Animation dưới bức cắt dán */
+.motion{margin-top:3.5rem}
+.motion>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem;margin-top:1.2rem;align-items:start}
+.motion>div>div{min-width:0;margin:0}
+.motion video{max-width:none}
+.motion h4{margin-bottom:.6rem}
+.motion p{margin-top:.6rem;color:var(--soft);font-size:.9rem}
+.motion .slides img{width:100%;aspect-ratio:16/9;object-fit:contain}
+@media(min-width:1200px){
+  .collage.four{aspect-ratio:1.95/1}
+  .collage.four .piece:nth-child(1){top:9%;width:23%}
+  .collage.four .piece:nth-child(2){top:43%;width:35%}
+  .collage.four .piece:nth-child(3){top:7%;width:35%}
+  .collage.four .piece:nth-child(4){top:40%;width:19%}
+}
+
+/* nhãn Active của game: chấm xanh nhấp nháy */
+.live{display:inline-flex;align-items:center;gap:.5rem;width:max-content;font-size:.85rem;font-weight:600;color:#137a53;background:#e4f6ee;border-radius:99px;padding:.25rem .75rem}
+.live::before{content:"";width:.6rem;height:.6rem;border-radius:50%;background:#1fbf75;animation:live-dot 1.4s ease-in-out infinite}
+@keyframes live-dot{0%{box-shadow:0 0 0 0 rgba(31,191,117,.6)}50%{opacity:.35}70%,100%{box-shadow:0 0 0 .45rem rgba(31,191,117,0)}}
+@media(prefers-reduced-motion:reduce){.live::before{animation:none}}
+.motion>div>.row{grid-column:1/-1;justify-self:center;width:min(100%,max(26rem,calc((100svh - 13rem)*16/9)));max-width:none}
+@media(max-width:860px){.motion>div{grid-template-columns:minmax(0,1fr)}}
+.motion .mbox.row video{max-width:none}

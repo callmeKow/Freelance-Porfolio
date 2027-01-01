@@ -122,6 +122,13 @@ export const team = [
       ],
     },
     {
+      cat: 'animation', title: { vi: 'Hiyuki và thanh kiếm băng lửa', en: 'Hiyuki, blazing frost sword' },
+      video: { src: 'videos/hiyuki-frost-sword.mp4', poster: 'images/tv4/hiyuki-poster.webp', loop: true },
+      text: { vi: 'Hoạt hình 2D Live. Fan art nhân vật Hiyuki trong game Wuthering Waves.', en: '2D Live animation. Fan art of Hiyuki from the game Wuthering Waves.' },
+      views: [],
+      row: true, // đứng riêng một hàng, rộng hết mục
+    },
+    {
       cat: 'poster', title: { vi: 'Poster sản phẩm', en: 'Product posters' },
       text: { vi: 'Poster cho tai nghe, kem chống nắng và trà xanh.', en: 'Posters for earbuds, sunscreen and green tea.' },
       views: [
@@ -207,6 +214,7 @@ export const games = [
   {
     name: { vi: 'Anime Master - Guess Anime Character', en: 'Anime Master - Guess Anime Character' },
     text: { vi: 'Trò chơi đoán nhân vật anime trên Roblox', en: 'A Roblox game where you guess anime characters' },
+    active: true, // đang mở cho người chơi: hiện chữ Active với chấm xanh nhấp nháy
     image: 'images/roblox/anime-master.webp',
     url: 'https://www.roblox.com/games/131559985938017/Anime-Master-Guess-Anime-Character#!/about',
   },
@@ -320,7 +328,7 @@ export const faq = [
 export const ui = {
   vi: {
     siteTitle: 'Hồ sơ năng lực', processTitle: 'Làm việc cùng chúng mình', processText: 'Bạn duyệt từng bước, biết rõ sản phẩm đang đến đâu và không phải đoán kết quả cuối.', processNote: '2 vòng sửa miễn phí mỗi giai đoạn · Thanh toán theo từng mốc', here: 'Bạn đang ở đây', toolsTitle: 'Công cụ', capsTitle: 'Năng lực 3D và 2D', whyTitle: 'Vì sao khách tin chúng mình', staticModel: 'Model tĩnh', riggedModel: 'Rigged - Animated', trust1: 'Uy tín', trust2: 'Bảo mật tuyệt đối', trust3: 'Giá cả phải chăng', trust4: 'Luôn có khuyến mãi', toTop: 'Lên đầu trang', required: 'Vui lòng điền ô này.', badEmail: 'Vui lòng nhập đúng địa chỉ email.',
-    nav: ['Giới thiệu', 'Dịch vụ', 'Dự án', 'Studio', 'Trò chơi', 'Khách hàng', 'Hỏi đáp', 'Liên hệ'],
+    nav: ['Giới thiệu', 'Dịch vụ', 'Năng lực', 'Studio', 'Trò chơi', 'Khách hàng', 'Hỏi đáp', 'Liên hệ'],
     menu: 'Danh mục', servicesTitle: 'Dịch vụ', servicesText: 'Những việc nhóm nhận và tệp bạn sẽ được bàn giao.', reviewsTitle: 'Khách hàng của studio', reviewsText: 'Trò chuyện thật trong lúc làm việc với khách. Tên khách và sản phẩm được làm mờ.', evidence: 'minh chứng', openFile: 'Mở hồ sơ', closeFile: 'Đóng hồ sơ', q1: 'Chuyên nghiệp', q2: 'Tư vấn tận tình', q3: 'Làm việc hợp tác', q4: 'Năng suất', proofTitle: 'Minh chứng', quotesTitle: 'Khách đánh giá', slotNote: 'Các thẻ có nhãn Mẫu là nội dung minh hoạ, không phải khách hàng hay đánh giá thật.', sampleTag: 'Mẫu', source: 'Xem đánh giá gốc', faqTitle: 'Câu hỏi thường gặp',
     rNav: 'Roblox', rOpen: 'Xem hành trình Roblox', rBack: 'Về trang chính', rTitle: 'Hành trình làm trò chơi Roblox', rLead: 'Cuộn để đi qua từng chặng cùng nhóm.', rSample: 'Các mốc đang là nội dung mẫu.', rGamesTitle: 'Trò chơi của nhóm', play: 'Chơi ngay', gamesTitle: 'Trò chơi của nhóm', gamesText: 'Những trò chơi Roblox nhóm đã phát triển.', gamesEmpty: 'Danh sách trò chơi sẽ sớm được cập nhật.',
     fxLabel: 'Kéo hoặc cuộn để xem lại', catEmpty: 'Sẽ sớm cập nhật', dragBox: 'Kéo để xoay · bấm vào khung rồi lăn chuột để phóng to',
@@ -334,9 +342,9 @@ export const ui = {
     mailBody: 'Chào studio,\n\nMình là {name}. Mình đang cần: {service}.\n\nMô tả dự án:\n{message}\n\nMong nhận được phản hồi từ studio.\n\nTrân trọng,\n{name}\n{email}',
     heroTitle: 'Thiết kế giao diện và dựng thế giới 3D',
     heroLead: 'Thiết kế UI/UX, môi trường 3D và trò chơi, đang tập trung vào các trải nghiệm trên Roblox.',
-    seeWork: 'Xem dự án', hire: 'Liên hệ mình', sample: 'Dự án và hành trình đang là nội dung mẫu.',
+    seeWork: 'Xem điểm mạnh', hire: 'Liên hệ mình', sample: 'Dự án và hành trình đang là nội dung mẫu.',
     aboutTitle: 'Từ màn hình phẳng đến không gian 3D', aboutText: 'Mình quan tâm đến cách người ta chạm, đi lại và khám phá, dù đó là một ứng dụng hay một bản đồ trò chơi.',
-    workTitle: 'Dự án chọn lọc', workText: 'Rê chuột để tìm vật thể trong cảnh, bấm để xem chi tiết.',
+    workTitle: 'Điểm mạnh của studio', workText: 'Rê chuột để tìm vật thể trong cảnh, bấm để xem chi tiết.',
     journeyTitle: 'Kinh nghiệm & Dự án của chúng mình',
     contactTitle: 'Cùng dựng điều gì đó nhé', contactText: 'Mình nhận dự án UI/UX, môi trường 3D, thiết kế trò chơi và Roblox.',
     modeColor: 'Màu', modeClay: 'Đất sét', modeWire: 'Khung dây', modes: 'Chế độ hiển thị 3D',
@@ -345,7 +353,7 @@ export const ui = {
   },
   en: {
     siteTitle: 'Portfolio', processTitle: 'How we work with you', processText: 'You approve every step, so you always know where your project stands and what you’re getting.', processNote: '2 free revision rounds per stage · Pay by milestone', here: 'You are here', toolsTitle: 'Tool stack', capsTitle: 'Our 3D and 2D capabilities', whyTitle: 'Why clients trust us', staticModel: 'Static model', riggedModel: 'Rigged - Animated', trust1: 'Trusted', trust2: 'Total confidentiality', trust3: 'Affordable prices', trust4: 'Always a deal on', toTop: 'Back to top', required: 'Please fill in this field.', badEmail: 'Please enter a valid email address.',
-    nav: ['About', 'Services', 'Work', 'My Studio', 'Our games', 'Clients', 'FAQ', 'Contact'],
+    nav: ['About', 'Services', 'Strengths', 'My Studio', 'Our games', 'Clients', 'FAQ', 'Contact'],
     menu: 'Menu', servicesTitle: 'Services', servicesText: 'What we take on and the files you receive.', reviewsTitle: 'Our clients', reviewsText: 'Real chats from our client work. Client names and artwork are blurred.', evidence: 'evidence', openFile: 'Open file', closeFile: 'Close file', q1: 'Professional', q2: 'Attentive advice', q3: 'Collaborative', q4: 'Productive', proofTitle: 'Proof of work', quotesTitle: 'Client reviews', slotNote: 'Cards marked Sample are illustrations, not real clients or reviews.', sampleTag: 'Sample', source: 'See the original review', faqTitle: 'Common questions',
     rNav: 'Roblox', rOpen: 'See our Roblox journey', rBack: 'Back to home', rTitle: 'Our Roblox game journey', rLead: 'Scroll to move through each stage with the team.', rSample: 'Milestones are sample content.', rGamesTitle: 'Our games', play: 'Play now', gamesTitle: 'Our games', gamesText: 'Roblox games our team has developed.', gamesEmpty: 'Our games will be listed here soon.',
     fxLabel: 'Drag or scroll to replay', catEmpty: 'Coming soon', dragBox: 'Drag to rotate · click, then scroll to zoom',
@@ -359,9 +367,9 @@ export const ui = {
     mailBody: 'Hi team,\n\nMy name is {name}. I am looking for: {service}.\n\nAbout the project:\n{message}\n\nLooking forward to hearing from you.\n\nBest regards,\n{name}\n{email}',
     heroTitle: 'I design interfaces and build 3D worlds',
     heroLead: 'UI/UX designer, 3D environment artist and game designer, currently focused on Roblox experiences.',
-    seeWork: 'See my work', hire: 'Contact me', sample: 'Projects and history are sample content.',
+    seeWork: 'See what we bring', hire: 'Contact me', sample: 'Projects and history are sample content.',
     aboutTitle: 'From flat screens to 3D space', aboutText: 'I care about how people tap, move and explore, whether it is an app or a game map.',
-    workTitle: 'Selected work', workText: 'Hover to find each object in the scene, click for details.',
+    workTitle: 'What we bring', workText: 'Hover to find each object in the scene, click for details.',
     journeyTitle: 'Our experience & Projects',
     contactTitle: 'Let’s build something', contactText: 'Open for UI/UX, 3D environment, game design and Roblox projects.',
     modeColor: 'Colour', modeClay: 'Clay', modeWire: 'Wireframe', modes: '3D display mode',

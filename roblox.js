@@ -23,6 +23,7 @@ export function renderRoblox(lang) {
     const items = games.map((g) => {
       const li = el('li');
       if (g.image) { const i = el('img', '', li); i.src = g.image; i.alt = g.name[lang]; }
+      if (g.active) el('span', 'Active', li).className = 'live';
       el('h3', g.name[lang], li); el('p', g.text[lang], li);
       if (g.url) { const a = el('a', t.play, li); a.className = 'play'; a.href = g.url; a.target = '_blank'; a.rel = 'noopener'; }
       return li;
